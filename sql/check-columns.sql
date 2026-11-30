@@ -77,7 +77,6 @@ WITH expected(t, c) AS (VALUES
   ('InvoiceRequest','comment'),
   ('InvoiceRequest','status'),
   ('InvoiceRequest','createdAt'),
-  ('NewT','a'),
   ('Order','id'),
   ('Order','orderNumber'),
   ('Order','userId'),
