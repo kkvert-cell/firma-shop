@@ -17,6 +17,7 @@ export function ensureCustomerTables(run: Run): Promise<void> {
       []
     );
     await run(`CREATE INDEX IF NOT EXISTS "CustomerAddress_email_idx" ON "CustomerAddress" (email)`, []);
+    await run(`CREATE TABLE IF NOT EXISTS "CustomerWish" (email TEXT NOT NULL, "productId" TEXT NOT NULL, pos INT NOT NULL DEFAULT 0, PRIMARY KEY (email, "productId"))`, []);
   })().catch((e) => {
     ready = null;
     throw e;
@@ -102,10 +103,34 @@ export async function setDefaultAddress(run: Run, email: string, id: unknown): P
   await run(`UPDATE "CustomerAddress" SET "isDefault" = (id = $2::bigint) WHERE email = $1`, [email, String(id)]);
 }
 
-// Видалення профілю й збережених адрес. Замовлення лишаються (потрібні для обліку й гарантії).
+// «Обране» покупця: список id товарів (перший — найновіший). Зберігається цілим списком.
+export const WISH_RE = /^[0-9a-zA-Z-]{6,64}$/;
+export const WISH_MAX = 60;
+
+export async function getWish(run: Run, email: string): Promise<string[]> {
+  await ensureCustomerTables(run);
+  const r = await run(`SELECT "productId" FROM "CustomerWish" WHERE email = $1 ORDER BY pos LIMIT ${WISH_MAX}`, [email]);
+  return r.map((x) => String(x.productId));
+}
+
+export async function setWish(run: Run, email: string, raw: unknown): Promise<string[]> {
+  const ids = [...new Set((Array.isArray(raw) ? raw : []).filter((x): x is string => typeof x === "string" && WISH_RE.test(x)))].slice(0, WISH_MAX);
+  await ensureCustomerTables(run);
+  await run(`DELETE FROM "CustomerWish" WHERE email = $1 AND NOT ("productId" = ANY($2::text[]))`, [email, ids]);
+  if (ids.length)
+    await run(
+      `INSERT INTO "CustomerWish"(email, "productId", pos) SELECT $1, t.id, t.ord::int FROM unnest($2::text[]) WITH ORDINALITY AS t(id, ord)
+       ON CONFLICT (email, "productId") DO UPDATE SET pos = EXCLUDED.pos`,
+      [email, ids]
+    );
+  return ids;
+}
+
+// Видалення профілю, збережених адрес і обраного. Замовлення лишаються (потрібні для обліку й гарантії).
 export async function deleteMyData(run: Run, email: string): Promise<void> {
   await ensureCustomerTables(run);
   await run(`DELETE FROM "CustomerAddress" WHERE email = $1`, [email]);
+  await run(`DELETE FROM "CustomerWish" WHERE email = $1`, [email]);
   await run(`DELETE FROM "Customer" WHERE email = $1`, [email]);
 }
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { readWish, subscribeWish, toggleWish } from "@/lib/wishlist";
+import { readWish, subscribeWish, syncWish, toggleWish } from "@/lib/wishlist";
 
 // Кнопка «В обране» на сторінці товару
 export default function WishButton({ id }: { id: string }) {
@@ -9,6 +9,7 @@ export default function WishButton({ id }: { id: string }) {
   useEffect(() => {
     const sync = () => setOn(readWish().includes(id));
     sync();
+    void syncWish();
     return subscribeWish(sync);
   }, [id]);
   return (

@@ -534,6 +534,14 @@ CREATE TABLE IF NOT EXISTS "CustomerAddress" (
 );
 CREATE INDEX IF NOT EXISTS "CustomerAddress_email_idx" ON "CustomerAddress" (email);
 
+-- ---- migration-012-wishlist.sql ----
+CREATE TABLE IF NOT EXISTS "CustomerWish" (
+  email TEXT NOT NULL,
+  "productId" TEXT NOT NULL,
+  pos INT NOT NULL DEFAULT 0,
+  PRIMARY KEY (email, "productId")
+);
+
 -- ---- Стартовые данные ----
 -- Каталог работает в режиме «групп Prom» (как на боевом сайте); служебная группа «Без групи» принимает товары до назначения групп из YML
 INSERT INTO "SyncState"("key","value") VALUES ('catalog_mode','groups') ON CONFLICT ("key") DO NOTHING;

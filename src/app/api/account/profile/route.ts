@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getRunner } from "@/lib/catalog";
-import { CUSTOMER_COOKIE, customerFromRequest, sameOriginPost } from "@/lib/customer-auth";
+import { CUSTOMER_COOKIE, CUSTOMER_HINT_COOKIE, customerFromRequest, sameOriginPost } from "@/lib/customer-auth";
 import { deleteMyData, saveProfile } from "@/lib/customer-data";
 
 export const dynamic = "force-dynamic";
@@ -18,6 +18,7 @@ export async function POST(req: NextRequest) {
       await deleteMyData(getRunner(), email);
       const res = NextResponse.redirect(new URL("/account?deleted=1", req.url), 303);
       res.cookies.set(CUSTOMER_COOKIE, "", { httpOnly: true, path: "/", maxAge: 0 });
+      res.cookies.set(CUSTOMER_HINT_COOKIE, "", { path: "/", maxAge: 0 });
       return res;
     }
     const err = await saveProfile(getRunner(), email, { firstName: form.get("firstName"), lastName: form.get("lastName"), phone: form.get("phone") });

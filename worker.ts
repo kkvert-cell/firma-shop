@@ -4,11 +4,17 @@
 import handler from "./.open-next/worker.js";
 import { CRON_PROM, runPromRefresh, runScheduled } from "./src/lib/scheduled";
 import { withPageCache } from "./src/lib/page-cache";
+import { legacyRedirect } from "./src/lib/legacy-redirects";
 
 export default {
   // Кэш публичных страниц перед Next.js (см. src/lib/page-cache.ts); PAGE_CACHE=off отключает его
   async fetch(request: Request, env: Record<string, unknown>, ctx: { waitUntil(p: Promise<unknown>): void }) {
     (globalThis as unknown as { __FIRMA_ENV?: unknown }).__FIRMA_ENV = env; // привязки Cloudflare (Hyperdrive) для src/lib/db.ts
+    // Редиректы (www → основной домен, старые ссылки Prom) выполняются до Next.js; база нужна только для старых ссылок Prom
+    const path = new URL(request.url).pathname;
+    if (/^\/(?:(?:ua|ru)\/)?[pg]\d{5,}/.test(path)) for (const [k, v] of Object.entries(env)) if (typeof v === "string") process.env[k] = v;
+    const moved = await legacyRedirect(request);
+    if (moved) return moved;
     const store = (globalThis as unknown as { caches?: { default?: Cache } }).caches?.default;
     if (!store) return handler.fetch(request, env, ctx);
     return withPageCache(request, () => handler.fetch(request, env, ctx), ctx, { cache: store, enabled: env.PAGE_CACHE !== "off" });

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import ProductCard from "./ProductCard";
 import type { ProductCardData } from "@/lib/catalog";
-import { readWish, removeWish, subscribeWish } from "@/lib/wishlist";
+import { readWish, removeWish, subscribeWish, syncWish } from "@/lib/wishlist";
 
 type Item = ProductCardData & { id: string };
 
@@ -16,6 +16,7 @@ export default function WishlistView() {
   useEffect(() => {
     const sync = () => setIds(readWish());
     sync();
+    void syncWish();
     return subscribeWish(sync);
   }, []);
 

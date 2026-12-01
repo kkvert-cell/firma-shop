@@ -9,6 +9,9 @@ import type { Run } from "./catalog";
 import { getState, setState } from "./sync-state";
 
 export const CUSTOMER_COOKIE = "firma_customer";
+// Непідписана позначка «увійшов» (без даних): за нею браузер вирішує, чи синхронізувати «Обране» з кабінетом
+export const CUSTOMER_HINT_COOKIE = "firma_cust_hint";
+export const customerUid = (email: string) => createHash("sha256").update("uid:" + email).digest("hex").slice(0, 16);
 const LOGIN_MIN = 15; // посилання з листа діє 15 хвилин
 const SESSION_DAYS = 30;
 
@@ -82,5 +85,5 @@ export async function allowLoginRequest(run: Run, email: string, ip?: string | n
   const h = (s: string) => createHash("sha256").update(s).digest("hex").slice(0, 16);
   if (ip && !(await hit(run, `login_ip:${h(ip)}`, 15, 10))) return false; // один пристрій не може заблокувати вхід усім
   if (!(await hit(run, `login_req:${h(email)}`, 15, 3))) return false;
-  return hit(run, "login_req_all", 60, 300);
+  return hit(run, "login_req_all", 60, 60);
 }

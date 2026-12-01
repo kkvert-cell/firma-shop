@@ -54,16 +54,15 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
     return (
       <main className="adm-login">
         <h1 className="heading page-title">Особистий кабінет</h1>
-        <p className="muted">Введіть e-mail, який ви вказували в замовленні, і ми надішлемо посилання для входу. Пароль не потрібен.</p>
+        <p className="muted">Введіть e-mail, і ми надішлемо посилання для входу. Пароль не потрібен. Якщо кабінету ще немає, він створиться автоматично.</p>
         {sp.deleted && <p className="notice">Ваш профіль і збережені адреси видалено.</p>}
-        {sp.sent && <p className="notice">Якщо за цією адресою є замовлення, ми надіслали лист із посиланням. Перевірте пошту (і папку «Спам»).</p>}
+        {sp.sent && <p className="notice">Ми надіслали лист із посиланням для входу. Перевірте пошту (і папку «Спам»).</p>}
         {sp.e && MSG[sp.e] && <p className="notice error">{MSG[sp.e]}</p>}
         <form action="/api/account/login" method="post" className="checkout-form">
           <label>E-mail<input type="email" name="email" autoComplete="email" required /></label>
           <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: "absolute", left: "-9999px" }} />
           <button type="submit" className="btn-primary">Надіслати посилання</button>
         </form>
-        <p className="muted small">Не вказували e-mail у замовленні? Тоді кабінет не знайде ваших замовлень, але нове замовлення можна оформити будь-коли.</p>
       </main>
     );
   }

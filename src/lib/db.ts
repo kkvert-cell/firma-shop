@@ -7,7 +7,7 @@ import type { Client as PgClientType, ClientConfig } from "pg";
 const Client = PgClient as unknown as new (config: ClientConfig) => PgClientType;
 import { markDbError } from "./db-health";
 
-// Все обращения к базе в проекте идут через один интерфейс: вызов sql(запрос, параметры) (и sql`...` в proxy.ts).
+// Все обращения к базе в проекте идут через один интерфейс: вызов sql(запрос, параметры) (и sql`...` в legacy-redirects.ts).
 // Драйвер выбирается переменной DB_DRIVER, поэтому смена базы не требует правок остального кода:
 //   neon       (по умолчанию) — HTTP-драйвер Neon, строка подключения DATABASE_URL
 //   hyperdrive — Supabase (или любой Postgres) через Cloudflare Hyperdrive, привязка HYPERDRIVE в wrangler.json
