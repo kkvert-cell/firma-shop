@@ -7,7 +7,8 @@
 //    Ищем по id товара на Проме (externalId), поэтому редирект работает без ручных таблиц.
 //  • Категория: /g<id>-название[.html] → группа по номеру из YML, иначе общий каталог.
 //  • Любую ссылку можно задать вручную в таблице Redirect (oldPath → newPath).
-// Если база недоступна — просто не редиректим, а не роняем сайт.
+// Если база недоступна — отвечаем 503 + Retry-After (временный сбой), а не 404: иначе Google решит, что старая ссылка
+// удалена навсегда. Редиректы www/workers.dev базу не используют и работают всегда.
 // ============================================================================
 
 import { getSql } from "./db";
@@ -22,6 +23,13 @@ type Tag = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unkn
 type Opts = { sql?: () => Tag; siteUrl?: string };
 
 const redirect = (to: string | URL, status: 301 | 302) => Response.redirect(typeof to === "string" ? to : to.toString(), status);
+
+// Временный сбой базы: 503, робот зайдёт позже. Не кэшируется.
+const unavailable = (head: boolean) =>
+  new Response(head ? null : "Сервіс тимчасово недоступний. Спробуйте за кілька хвилин.", {
+    status: 503,
+    headers: { "content-type": "text/plain; charset=utf-8", "retry-after": "120", "cache-control": "no-store" },
+  });
 
 // Возвращает ответ-редирект или null, если запрос нужно передать Next.js как обычно
 export async function legacyRedirect(request: Request, opts: Opts = {}): Promise<Response | null> {
@@ -66,7 +74,8 @@ export async function legacyRedirect(request: Request, opts: Opts = {}): Promise
     // 4) категория без записи в таблице: ведём в каталог (временно, чтобы позже можно было уточнить)
     return redirect(new URL("/catalog", request.url), 302);
   } catch (err) {
+    // Ошибка базы (или подключения): это не «товара нет», а временный сбой — просим зайти позже
     console.error("Помилка перевірки редіректу:", err);
-    return null;
+    return unavailable(request.method === "HEAD");
   }
 }

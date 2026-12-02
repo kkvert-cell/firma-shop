@@ -17,6 +17,10 @@ import { markDbError } from "./db-health";
 //
 // getSql() создаёт подключение лениво (не при импорте файла), чтобы сборка не падала, если переменная DATABASE_URL
 // временно не задана (например, при локальной сборке без .env).
+//
+// Любой сбой базы — и при создании подключения (нет привязки HYPERDRIVE, нет DATABASE_URL, неверный DB_DRIVER),
+// и при подключении/выполнении запроса — отмечается флагом markDbError(): кэш страниц (page-cache.ts) по нему
+// не запоминает страницу-заглушку и отвечает 503 вместо 200.
 
 type Sql = ReturnType<typeof neon>;
 type Rows = Record<string, unknown>[];
@@ -56,13 +60,16 @@ function pgRunner(config: () => ClientConfig): Sql {
   };
   const exec = async (text: string, params: unknown[] | undefined): Promise<Rows> => {
     await acquire();
-    const client = new Client(config());
+    let client: PgClientType | undefined;
     try {
+      // Клиент создаётся внутри try: если конструктор бросит исключение (например, неверная строка подключения),
+      // слот всё равно освободится, иначе после нескольких таких сбоев все запросы встали бы в очередь навсегда
+      client = new Client(config());
       await client.connect();
       const r = await client.query(text, params as unknown[]);
       return Array.isArray(r) ? (r[r.length - 1]?.rows ?? []) : r.rows; // несколько команд в одном запросе — результат последней
     } finally {
-      await client.end().catch(() => undefined);
+      await client?.end().catch(() => undefined);
       release();
     }
   };
@@ -82,7 +89,7 @@ function createDriver(kind: string): Sql {
   if (kind === "hyperdrive") {
     const cs = (workerEnv().HYPERDRIVE as { connectionString?: string } | undefined)?.connectionString;
     if (!cs) throw new Error("DB_DRIVER=hyperdrive, але привʼязку HYPERDRIVE не знайдено (wrangler.json → hyperdrive)");
-    return pgRunner(() => ({ connectionString: cs, ...timeouts })); // Hyperdrive сам шифрує канал до базы
+    return pgRunner(() => ({ connectionString: cs, ...timeouts })); // Hyperdrive сам шифрует канал до базы
   }
   if (kind === "postgres") {
     const url = process.env.DATABASE_URL;
@@ -112,5 +119,12 @@ function watched(sql: Sql): Sql {
 }
 
 export function getSql() {
-  return watched(createDriver(process.env.DB_DRIVER || "neon"));
+  try {
+    return watched(createDriver(process.env.DB_DRIVER || "neon"));
+  } catch (e) {
+    // Не удалось даже создать подключение (нет привязки HYPERDRIVE, нет DATABASE_URL, неверный DB_DRIVER):
+    // это такой же сбой базы, как недоступный Supabase. Вне запроса к сайту (cron, сборка) markDbError ничего не делает.
+    markDbError();
+    throw e;
+  }
 }

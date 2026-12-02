@@ -5,8 +5,13 @@
 // Что НЕ кэшируется никогда: кабинет, заказы, корзина, оформление, админка, API, поиск, любые запросы с cookie входа,
 //   запросы клиентской навигации Next.js (RSC), ответы с Set-Cookie, ответы 5xx и страницы, при отрисовке которых база вернула ошибку.
 // Устаревшая копия отдаётся (до 24 часов), только если свежую получить не удалось (ошибка базы, 5xx, исключение).
+// Если свежую получить не удалось И копии нет (или она старше 24 часов) — отдаём 503 + Retry-After, а не страницу-заглушку со статусом 200:
+//   так Google понимает, что сбой временный, и не запоминает заглушку как содержимое страницы.
 // Клиентам всегда уходит Cache-Control: no-store: браузер и промежуточные кэши ничего не запоминают, кэш — только наш.
-// Выключатель: переменная PAGE_CACHE=off.
+// Выключатель: переменная PAGE_CACHE=off. Кэш при этом не читается и не пишется, но защита остаётся: при сбое базы публичные
+//   страницы всё равно отвечают 503, а не страницей-заглушкой со статусом 200. То же для адресов, которые кэшировать нельзя
+//   (слишком много параметров, служебные параметры). Без защиты остаются только запросы, которые и так идут мимо кэша:
+//   не GET/HEAD, API, корзина и т.п. (нет в pageRule), запросы с cookie входа и клиентская навигация Next.js (RSC).
 // Только относительные импорты.
 
 import { dbHealth } from "./db-health";
@@ -16,6 +21,7 @@ export type WaitUntil = { waitUntil(p: Promise<unknown>): void };
 export type PageCacheOptions = { cache: CacheStore; enabled: boolean; now?: () => number };
 
 export const STALE_MAX_MS = 24 * 3600_000; // сколько хранить копию «на случай сбоя»
+export const RETRY_AFTER_SEC = 120; // через сколько секунд роботу предлагаем зайти снова
 const MAX_BODY_BYTES = 4 * 1024 * 1024;
 const TRACKING = /^(utm_|fbclid$|gclid$|yclid$|msclkid$|_ga$|_gl$|mc_|igshid$)/i;
 const NEVER_PARAMS = new Set(["dbg", "key", "t", "token"]);
@@ -72,21 +78,47 @@ function out(res: Response, state: string, head: boolean): Response {
   return new Response(head ? null : res.body, { status: res.status, statusText: res.statusText, headers: h });
 }
 
+// Временный сбой: 503 + Retry-After. Не кэшируется ни у нас, ни у клиента.
+function unavailable(head: boolean): Response {
+  return new Response(head ? null : "Сервіс тимчасово недоступний. Спробуйте за кілька хвилин.", {
+    status: 503,
+    headers: {
+      "cache-control": "no-store",
+      "retry-after": String(RETRY_AFTER_SEC),
+      "content-type": "text/plain; charset=utf-8",
+      "x-page-cache": "UNAVAILABLE",
+    },
+  });
+}
+
+// Ответ Next.js нам больше не нужен (вместо него уйдёт копия или 503): закрываем его тело
+function discard(res: Response | null): void {
+  try {
+    void res?.body?.cancel().catch(() => undefined);
+  } catch {
+    // тело уже закрыто или заблокировано — ничего страшного
+  }
+}
+
 export async function withPageCache(req: Request, origin: () => Promise<Response>, ctx: WaitUntil, opts: PageCacheOptions): Promise<Response> {
   const url = new URL(req.url);
-  const rule = opts.enabled ? pageRule(url.pathname) : null;
-  const key = rule && !mustBypass(req) ? cacheKey(url) : null;
-  if (!rule || !key) return origin();
+  // Публичные страницы: защита от «200 с заглушкой при сбое базы» действует всегда, даже если кэш выключен
+  const rule = pageRule(url.pathname);
+  if (!rule || mustBypass(req)) return origin();
 
   const head = req.method === "HEAD";
-  const keyReq = new Request(key, { method: "GET" });
   const now = opts.now ?? Date.now;
+  // Ключ нужен, только если кэш включён и адрес можно кэшировать; иначе работаем «без кэша, но с защитой»
+  const key = opts.enabled ? cacheKey(url) : null;
+  const keyReq = key ? new Request(key, { method: "GET" }) : null;
 
   let hit: Response | undefined;
-  try {
-    hit = await opts.cache.match(keyReq);
-  } catch {
-    hit = undefined;
+  if (keyReq) {
+    try {
+      hit = await opts.cache.match(keyReq);
+    } catch {
+      hit = undefined;
+    }
   }
   const t0 = now();
   const cachedAt = hit ? Number(hit.headers.get("x-cached-at")) : NaN;
@@ -94,10 +126,8 @@ export async function withPageCache(req: Request, origin: () => Promise<Response
   const age = hit && Number.isFinite(cachedAt) ? t0 - cachedAt : Infinity;
   if (hit && age >= 0 && age < ttlMs) return out(hit, "HIT", head);
 
-  // HEAD без свежей копии: пропускаем напрямую и ничего не запоминаем (у такого ответа нет тела)
-  if (head) return origin();
-
   // Свежей копии нет — идём в Next.js (и в базу), следим за ошибками базы
+  // (в том числе за ошибкой создания подключения: см. getSql() в db.ts)
   const health = { error: false };
   let res: Response | null = null;
   try {
@@ -106,8 +136,9 @@ export async function withPageCache(req: Request, origin: () => Promise<Response
     res = null;
   }
 
-  const kind = res && !health.error ? storable(res, rule) : null;
-  if (res && kind) {
+  // Сохраняем только успешные GET-ответы (и «404» из списка pageRule) и только когда база не ошибалась
+  const kind = keyReq && !head && res && !health.error ? storable(res, rule) : null;
+  if (res && kind && keyReq) {
     const copy = res.clone();
     const ttl = kind === "ok" ? rule.ttl : rule.negTtl;
     ctx.waitUntil(
@@ -128,9 +159,18 @@ export async function withPageCache(req: Request, origin: () => Promise<Response
     return out(res, "MISS", head);
   }
 
-  // Свежее получить не удалось (ошибка базы, 5xx, исключение): отдаём устаревшую копию, если она есть и не старше суток
+  // Свежее получить не удалось (ошибка базы, 5xx, исключение).
+  // 1) есть копия не старше суток — отдаём её;
+  // 2) копии нет, а сбой базы подтверждён (или Next.js упал совсем) — честный 503: заглушку со статусом 200 Google запомнил бы как страницу;
+  // 3) иначе (например, обычный 500 без ошибки базы) — отдаём ответ Next.js как есть.
   const failed = !res || health.error || res.status >= 500;
-  if (failed && hit && age >= 0 && age < STALE_MAX_MS) return out(hit, "STALE", head);
-  if (!res) return new Response("Сервіс тимчасово недоступний", { status: 503, headers: { "cache-control": "no-store", "content-type": "text/plain; charset=utf-8" } });
-  return out(res, health.error ? "SKIP-DBERR" : "SKIP", head);
+  if (failed && hit && age >= 0 && age < STALE_MAX_MS) {
+    discard(res);
+    return out(hit, "STALE", head);
+  }
+  if (!res || health.error) {
+    discard(res);
+    return unavailable(head);
+  }
+  return out(res, keyReq ? "SKIP" : "NOCACHE", head);
 }

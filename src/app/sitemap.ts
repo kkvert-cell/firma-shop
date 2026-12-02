@@ -11,12 +11,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...["sale", "hits", "new"].map((k) => ({ url: `${SITE_URL}/collection/${k}`, changeFrequency: "daily" as const, priority: 0.6 })),
     ...["oferta", "delivery-and-payment", "returns", "privacy", "akcii", "black-friday"].map((slug) => ({ url: `${SITE_URL}/info/${slug}`, changeFrequency: "yearly" as const, priority: 0.3 })),
   ];
+  // Если база не ответила, НЕ отдаём урезанную карту (только статические адреса) как успешную: Google решил бы,
+  // что все товары и категории из сайта исчезли. Ошибка уходит дальше → ответ 5xx; кэш страниц (src/lib/page-cache.ts)
+  // в этом случае отдаст последнюю хорошую копию sitemap.xml (до 24 часов) или 503 с Retry-After.
+  let data: Awaited<ReturnType<typeof getSitemapData>>;
   try {
-    const { categories, products } = await getSitemapData(getRunner());
-    for (const slug of categories) entries.push({ url: `${SITE_URL}/catalog/${slug}`, changeFrequency: "daily", priority: 0.7 });
-    for (const p of products) entries.push({ url: `${SITE_URL}/product/${p.slug}`, lastModified: p.updatedAt, changeFrequency: "daily", priority: 0.6 });
+    data = await getSitemapData(getRunner());
   } catch (err) {
     console.error("Не вдалося зібрати карту сайту:", err);
+    throw err;
   }
+  for (const slug of data.categories) entries.push({ url: `${SITE_URL}/catalog/${slug}`, changeFrequency: "daily", priority: 0.7 });
+  for (const p of data.products) entries.push({ url: `${SITE_URL}/product/${p.slug}`, lastModified: p.updatedAt, changeFrequency: "daily", priority: 0.6 });
   return entries;
 }
