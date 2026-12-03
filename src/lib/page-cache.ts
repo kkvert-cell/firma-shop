@@ -32,7 +32,7 @@ export function pageRule(pathname: string): PageRule | null {
   if (pathname === "/catalog" || pathname.startsWith("/catalog/")) return { ttl: 600, negTtl: 120 };
   if (pathname.startsWith("/collection/")) return { ttl: 600, negTtl: 120 };
   if (pathname.startsWith("/product/")) return { ttl: 300, negTtl: 120 }; // товары: цена и наличие меняются чаще, срок короче
-  if (pathname.startsWith("/info/")) return { ttl: 3600, negTtl: 120 };
+  if (pathname.startsWith("/info/")) return { ttl: 300, negTtl: 120 }; // тексти сторінок можна міняти з адмінки: зміна має з'явитися швидко
   if (pathname === "/sitemap.xml") return { ttl: 21600, negTtl: 0 };
   if (pathname === "/google-shopping.xml") return { ttl: 1800, negTtl: 0 }; // фид Google Merchant: обновляется каждые 30 минут
   return null;
