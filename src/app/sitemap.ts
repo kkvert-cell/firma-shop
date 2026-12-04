@@ -10,6 +10,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/catalog`, changeFrequency: "weekly", priority: 0.8 },
     ...["sale", "hits", "new"].map((k) => ({ url: `${SITE_URL}/collection/${k}`, changeFrequency: "daily" as const, priority: 0.6 })),
     ...["oferta", "delivery-and-payment", "returns", "privacy", "akcii", "black-friday"].map((slug) => ({ url: `${SITE_URL}/info/${slug}`, changeFrequency: "yearly" as const, priority: 0.3 })),
+    ...["about", "contacts"].map((slug) => ({
+      url: `${SITE_URL}/${slug}`,
+      changeFrequency: "yearly" as const,
+      priority: 0.3,
+    })),
   ];
   // Если база не ответила, НЕ отдаём урезанную карту (только статические адреса) как успешную: Google решил бы,
   // что все товары и категории из сайта исчезли. Ошибка уходит дальше → ответ 5xx; кэш страниц (src/lib/page-cache.ts)

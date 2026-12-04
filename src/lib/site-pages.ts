@@ -9,7 +9,7 @@
 //   будь-який інший рядок — окремий абзац. Текст до першого «##» — вступ під заголовком сторінки.
 
 import type { Run } from "./catalog";
-import { legalPages, type Block, type LegalPage } from "./legal-pages";
+import { extraPages, legalPages, type Block, type LegalPage } from "./legal-pages";
 import { SITE_URL } from "./site";
 
 export type PageSection = { h: string; blocks: Block[] };
@@ -17,8 +17,15 @@ export type ParsedPage = { lead: string[]; sections: PageSection[] };
 
 export const MAX_PAGE_TEXT = 30000;
 
-export const editableSlugs = () => legalPages().map((p) => p.slug);
-export const findDefault = (slug: string): LegalPage | undefined => legalPages().find((p) => p.slug === slug);
+// Редаговані сторінки: «Умови» (/info/<slug>, їх показує src/app/info/[slug]/page.tsx) і окремі сторінки з власною адресою
+// (/contacts, /about, їх показує src/components/SitePageView.tsx). links: у тексті працюють посилання [текст](адреса).
+export type SitePage = LegalPage & { path: string; links: boolean };
+export const sitePages = (): SitePage[] => [
+  ...legalPages().map((p): SitePage => ({ ...p, path: `/info/${p.slug}`, links: false })),
+  ...extraPages().map((p): SitePage => ({ ...p, path: `/${p.slug}`, links: true })),
+];
+export const editableSlugs = () => sitePages().map((p) => p.slug);
+export const findDefault = (slug: string): SitePage | undefined => sitePages().find((p) => p.slug === slug);
 
 // ---------- Текст ⇄ структура ----------
 
@@ -181,7 +188,8 @@ export async function purgeInfoCache(slug: string, extraOrigin?: string): Promis
     if (!c) return;
     const origins = new Set([SITE_URL]);
     if (extraOrigin && /^https?:\/\/[^/]+$/.test(extraOrigin)) origins.add(extraOrigin);
-    for (const o of origins) await c.delete(new Request(`${o}/info/${slug}`, { method: "GET" }));
+    const path = findDefault(slug)?.path ?? `/info/${slug}`;
+    for (const o of origins) await c.delete(new Request(`${o}${path}`, { method: "GET" }));
   } catch {
     // кеш недоступний (локальна розробка): сторінка оновиться за кілька хвилин
   }

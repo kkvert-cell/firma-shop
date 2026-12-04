@@ -35,7 +35,7 @@ export default async function AdminPageEdit({ params, searchParams }: { params: 
       {sp.err && <p className="notice error">{sp.err.slice(0, 300)}</p>}
       {failed && <p className="notice error">Не вдалося прочитати збережений текст, показано стандартний. Збереження зараз може не спрацювати.</p>}
       <p className="muted small">
-        {saved ? "Зараз на сайті ваш текст." : "Зараз на сайті стандартний текст."} <Link href={`/info/${slug}`}>Подивитись на сайті</Link>
+        {saved ? "Зараз на сайті ваш текст." : "Зараз на сайті стандартний текст."} <Link href={page.path}>Подивитись на сайті</Link>
       </p>
 
       <form action="/api/admin/pages" method="post" className="checkout-form adm-form">
@@ -43,7 +43,7 @@ export default async function AdminPageEdit({ params, searchParams }: { params: 
         <input type="hidden" name="slug" value={slug} />
         <label>Текст сторінки
           <textarea name="content" rows={28} defaultValue={saved ?? defaultMarkup(page)} maxLength={30000} required spellCheck />
-          <span className="muted small">Рядок, що починається з «## », це заголовок розділу; «### » — підзаголовок; «- » — пункт списку. Кожен інший рядок — окремий абзац. Текст до першого «##» — вступ під заголовком сторінки.</span>
+          <span className="muted small">Рядок, що починається з «## », це заголовок розділу; «### » — підзаголовок; «- » — пункт списку. Кожен інший рядок — окремий абзац. Текст до першого «##» — вступ під заголовком сторінки.{page.links && " Посилання: [текст](адреса), наприклад [Доставка і оплата](/info/delivery-and-payment), [+38 000 000 00 00](tel:+380000000000) або [пошта](mailto:name@example.com)."}</span>
         </label>
         <button type="submit" className="btn-primary">Зберегти</button>
       </form>
