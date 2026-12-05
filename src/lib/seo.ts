@@ -39,6 +39,8 @@ export function productJsonLd(p: {
   brand: string | null;
   images: string[];
 }) {
+  // Нет цены (0 или меньше): блок Offer не передаём, чтобы не отдавать Google price: 0
+  const hasPrice = Number.isFinite(p.price) && p.price > 0;
   return {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -47,13 +49,15 @@ export function productJsonLd(p: {
     image: p.images.length ? p.images : undefined,
     mpn: p.vendorCode ?? undefined,
     brand: p.brand ? { "@type": "Brand", name: p.brand } : undefined,
-    offers: {
-      "@type": "Offer",
-      url: `${SITE_URL}/product/${p.slug}`,
-      priceCurrency: p.currency,
-      price: p.price,
-      availability: p.isAvailable ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
-    },
+    offers: hasPrice
+      ? {
+          "@type": "Offer",
+          url: `${SITE_URL}/product/${p.slug}`,
+          priceCurrency: p.currency,
+          price: p.price,
+          availability: p.isAvailable ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+        }
+      : undefined,
   };
 }
 
