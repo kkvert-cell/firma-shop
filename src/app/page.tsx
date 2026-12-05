@@ -116,7 +116,7 @@ export default async function HomePage() {
         </div>
         <div>
           <span className="category-icon"><Icon name="card" /></span>
-          <span><strong>Оплата</strong><p>Онлайн, накладений платіж, безнал для юросіб</p></span>
+          <span><strong>Оплата</strong><p>Накладений платіж або оплата за банківськими реквізитами</p></span>
         </div>
         <div>
           <span className="category-icon"><Icon name="clock" /></span>

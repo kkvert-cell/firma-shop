@@ -9,8 +9,8 @@ export const dynamic = "force-dynamic";
 const URL = `${SITE_URL}/contacts`;
 
 export const metadata: Metadata = {
-  title: "Контакти — Firmashop",
-  description: "Контакти інтернет-магазину Firmashop: телефон, електронна пошта, графік роботи, інформація про продавця, доставку та повернення.",
+  title: "Контакти — Firma SHOP",
+  description: "Контакти інтернет-магазину Firma SHOP: телефон, електронна пошта, графік роботи, інформація про продавця, доставку та повернення.",
   alternates: { canonical: URL },
 };
 
@@ -21,7 +21,7 @@ export default function ContactsPage() {
     name: "Контакти",
     url: URL,
     inLanguage: "uk",
-    mainEntity: { "@type": "Organization", name: "Firmashop", url: SITE_URL, telephone: SHOP_PHONE, email: SELLER.email },
+    mainEntity: { "@type": "Organization", name: "Firma SHOP", url: SITE_URL, telephone: SHOP_PHONE, email: SELLER.email },
   };
   return <SitePageView slug="contacts" ld={ld} />;
 }

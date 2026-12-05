@@ -9,8 +9,8 @@ export const dynamic = "force-dynamic";
 const URL = `${SITE_URL}/about`;
 
 export const metadata: Metadata = {
-  title: "Про нас — Firmashop",
-  description: "Firmashop — український інтернет-магазин. Як ми працюємо, способи оплати та доставки, наші принципи та інформація про продавця.",
+  title: "Про нас — Firma SHOP",
+  description: "Firma SHOP — український інтернет-магазин. Як ми працюємо, способи оплати та доставки, наші принципи та інформація про продавця.",
   alternates: { canonical: URL },
 };
 
@@ -21,7 +21,7 @@ export default function AboutPage() {
     name: "Про нас",
     url: URL,
     inLanguage: "uk",
-    mainEntity: { "@type": "Organization", name: "Firmashop", url: SITE_URL, telephone: SHOP_PHONE, email: SELLER.email },
+    mainEntity: { "@type": "Organization", name: "Firma SHOP", url: SITE_URL, telephone: SHOP_PHONE, email: SELLER.email },
   };
   return <SitePageView slug="about" ld={ld} />;
 }
