@@ -10,7 +10,7 @@ async function loadMenu(): Promise<MenuGroup[]> {
   try {
     const tree = await getCatalogTree(getRunner());
     return tree.map((g) => ({
-      id: g.id, name: g.name, slug: g.slug, n: g.n,
+      id: g.id, name: g.name, slug: g.slug, n: g.n, image: g.image,
       children: g.children.map((c) => ({ id: c.id, name: c.name, slug: c.slug, n: c.n })),
     }));
   } catch (err) {

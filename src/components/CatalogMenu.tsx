@@ -3,10 +3,18 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import MenuIcon from "./MenuIcon";
+import SmartImage from "./SmartImage";
+import { thumb } from "@/lib/image";
+import { plural } from "@/lib/site";
+import "./catalog-menu.css";
 
-export type MenuGroup = { id: string; name: string; slug: string; n: number; children: { id: string; name: string; slug: string; n: number }[] };
+export type MenuGroup = { id: string; name: string; slug: string; n: number; image?: string | null; children: { id: string; name: string; slug: string; n: number }[] };
+
+const goods = (n: number) => `${n} ${plural(n, ["товар", "товари", "товарів"])}`;
 
 // Меню «Каталог»: на комп'ютері випадає панель (групи ліворуч, підгрупи праворуч), на телефоні — шторка зі списком, що розгортається.
+// Значки груп — векторні (не вантажаться). Фото групи підвантажується лише для відкритої групи, коли панель уже відкрита.
 export default function CatalogMenu({ groups }: { groups: MenuGroup[] }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -49,7 +57,8 @@ export default function CatalogMenu({ groups }: { groups: MenuGroup[] }) {
                   <li key={g.id} className={g.id === current.id ? "is-active" : undefined}>
                     <div className="cat-menu-row">
                       <Link href={`/catalog/${g.slug}`} className="cat-menu-group" onMouseEnter={() => setActive(g.id)} onFocus={() => setActive(g.id)}>
-                        <span>{g.name}</span>
+                        <span className="cat-menu-ico"><MenuIcon name={g.name} /></span>
+                        <span className="cat-menu-gname">{g.name}</span>
                         <span className="cat-menu-n">{g.n}</span>
                       </Link>
                       {g.children.length > 0 && (
@@ -67,7 +76,7 @@ export default function CatalogMenu({ groups }: { groups: MenuGroup[] }) {
                     {active === g.id && g.children.length > 0 && (
                       <ul className="cat-menu-kids">
                         {g.children.map((c) => (
-                          <li key={c.id}><Link href={`/catalog/${c.slug}`}>{c.name} <span className="cat-menu-n">{c.n}</span></Link></li>
+                          <li key={c.id}><Link href={`/catalog/${c.slug}`}><span>{c.name}</span><span className="cat-menu-n">{c.n}</span></Link></li>
                         ))}
                       </ul>
                     )}
@@ -75,13 +84,31 @@ export default function CatalogMenu({ groups }: { groups: MenuGroup[] }) {
                 ))}
               </ul>
               <div className="cat-menu-sub">
-                <Link href={`/catalog/${current.slug}`} className="cat-menu-sub-title">{current.name} →</Link>
-                <ul>
-                  {current.children.map((c) => (
-                    <li key={c.id}><Link href={`/catalog/${c.slug}`}>{c.name} <span className="cat-menu-n">{c.n}</span></Link></li>
-                  ))}
-                </ul>
-                {current.children.length === 0 && <p className="muted small">У цій групі немає підгруп.</p>}
+                <div className="cat-menu-sub-in" key={current.id}>
+                  <Link href={`/catalog/${current.slug}`} className="cat-menu-hero">
+                    <span className="cat-menu-hero-img">
+                      {current.image ? <SmartImage src={thumb(current.image, 160)} fallback={current.image} alt="" /> : <MenuIcon name={current.name} size={34} />}
+                    </span>
+                    <span className="cat-menu-hero-text">
+                      <strong>{current.name}</strong>
+                      <small>{goods(current.n)} · дивитись усе →</small>
+                    </span>
+                  </Link>
+                  {current.children.length > 0 ? (
+                    <ul className="cat-menu-tiles">
+                      {current.children.map((c) => (
+                        <li key={c.id}>
+                          <Link href={`/catalog/${c.slug}`} className="cat-menu-tile">
+                            <span className="cat-menu-tile-name">{c.name}</span>
+                            <span className="cat-menu-n">{c.n}</span>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="muted small">У цій групі немає підгруп.</p>
+                  )}
+                </div>
               </div>
             </div>
             <div className="cat-menu-foot"><Link href="/catalog">Усі групи</Link></div>
