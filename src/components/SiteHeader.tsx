@@ -11,7 +11,7 @@ async function loadMenu(): Promise<MenuGroup[]> {
     const tree = await getCatalogTree(getRunner());
     return tree.map((g) => ({
       id: g.id, name: g.name, slug: g.slug, n: g.n, image: g.image,
-      children: g.children.map((c) => ({ id: c.id, name: c.name, slug: c.slug, n: c.n })),
+      children: g.children.map((c) => ({ id: c.id, name: c.name, slug: c.slug, n: c.n, image: c.image })),
     }));
   } catch (err) {
     console.error("Не вдалося завантажити меню каталогу:", err);

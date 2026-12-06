@@ -9,7 +9,13 @@ import { thumb } from "@/lib/image";
 import { plural } from "@/lib/site";
 import "./catalog-menu.css";
 
-export type MenuGroup = { id: string; name: string; slug: string; n: number; image?: string | null; children: { id: string; name: string; slug: string; n: number }[] };
+export type MenuChild = { id: string; name: string; slug: string; n: number; image?: string | null };
+export type MenuGroup = { id: string; name: string; slug: string; n: number; image?: string | null; children: MenuChild[] };
+
+// Мініатюра підгрупи: фото товару цієї підгрупи (лінива загрузка), а якщо фото немає — значок за назвою
+function Thumb({ c, size }: { c: MenuChild; size: number }) {
+  return c.image ? <SmartImage src={thumb(c.image, 120)} fallback={c.image} alt="" loading="lazy" /> : <MenuIcon name={c.name} size={size} />;
+}
 
 const goods = (n: number) => `${n} ${plural(n, ["товар", "товари", "товарів"])}`;
 
@@ -76,7 +82,13 @@ export default function CatalogMenu({ groups }: { groups: MenuGroup[] }) {
                     {active === g.id && g.children.length > 0 && (
                       <ul className="cat-menu-kids">
                         {g.children.map((c) => (
-                          <li key={c.id}><Link href={`/catalog/${c.slug}`}><span>{c.name}</span><span className="cat-menu-n">{c.n}</span></Link></li>
+                          <li key={c.id}>
+                            <Link href={`/catalog/${c.slug}`}>
+                              <span className="cat-menu-kid-img"><Thumb c={c} size={18} /></span>
+                              <span className="cat-menu-kid-name">{c.name}</span>
+                              <span className="cat-menu-n">{c.n}</span>
+                            </Link>
+                          </li>
                         ))}
                       </ul>
                     )}
@@ -99,6 +111,7 @@ export default function CatalogMenu({ groups }: { groups: MenuGroup[] }) {
                       {current.children.map((c) => (
                         <li key={c.id}>
                           <Link href={`/catalog/${c.slug}`} className="cat-menu-tile">
+                            <span className="cat-menu-tile-img"><Thumb c={c} size={22} /></span>
                             <span className="cat-menu-tile-name">{c.name}</span>
                             <span className="cat-menu-n">{c.n}</span>
                           </Link>
