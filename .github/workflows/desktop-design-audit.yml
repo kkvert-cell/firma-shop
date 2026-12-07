@@ -1,0 +1,32 @@
+name: Read-only desktop design audit
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'tests/audit/desktop-design.cjs'
+      - '.github/workflows/desktop-design-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  visual-audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Install Playwright Chromium
+        run: |
+          npm install --no-save --package-lock=false playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Read-only production desktop layout metrics and screenshots
+        run: node tests/audit/desktop-design.cjs
+      - name: Save screenshots and audit evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: desktop-design-audit
+          path: test-results/desktop-audit/
+          if-no-files-found: ignore
