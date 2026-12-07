@@ -26,7 +26,11 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
-      - name: Hyperdrive lifecycle and catalog tree request tests
-        run: node --experimental-strip-types --test tests/unit/hyperdrive-executor.test.mjs tests/unit/catalog-tree-requests.test.mjs
+      - name: Unit test Hyperdrive socket lifecycle
+        run: node --experimental-strip-types --test tests/unit/hyperdrive-executor.test.mjs
+      - name: Bundle request-context tests with local TS imports
+        run: ./node_modules/.bin/esbuild tests/unit/catalog-tree-requests.test.mjs --bundle --platform=node --format=esm --packages=external --outfile=.catalog-tree-tests.mjs
+      - name: Unit test request-scoped catalog reads
+        run: node --test .catalog-tree-tests.mjs
       - run: npx tsc --noEmit
       - run: npm run build:worker
