@@ -22,6 +22,7 @@ export default function CheckoutPage() {
   const [problems, setProblems] = useState<Problem[]>([]);
   const [busy, setBusy] = useState(false);
   const [onlinePay, setOnlinePay] = useState(false);
+  const [summaryExpanded, setSummaryExpanded] = useState(false);
   const token = useRef<string>("");
 
   useEffect(() => {
@@ -115,7 +116,7 @@ export default function CheckoutPage() {
       <h1 className="heading page-title">Оформлення замовлення</h1>
       {notices.map((n, i) => <p key={i} className="notice">{n}</p>)}
 
-      <div className="checkout-layout">
+      <div className="checkout-layout mobile-checkout-layout">
         <form onSubmit={submit} noValidate className="checkout-form">
           <fieldset>
             <legend>Контакти</legend>
@@ -189,9 +190,15 @@ export default function CheckoutPage() {
           </p>
         </form>
 
-        <aside className="card cart-summary">
+        <aside className="card cart-summary checkout-summary-panel">
           <h2 className="heading section-title">Ваше замовлення</h2>
-          <ul className="summary-list">
+          <button type="button" className="checkout-summary-toggle"
+            aria-expanded={summaryExpanded} aria-controls="checkout-summary-items"
+            onClick={() => setSummaryExpanded((expanded) => !expanded)}>
+            {summaryExpanded ? "Сховати товари" : "Переглянути товари (" + view.reduce((n, l) => n + l.qty, 0) + ")"}
+            <span aria-hidden="true">{summaryExpanded ? " ↑" : " ↓"}</span>
+          </button>
+          <ul id="checkout-summary-items" className={"summary-list checkout-summary-items" + (summaryExpanded ? " is-expanded" : "")}>
             {view.map((l) => (
               <li key={l.id}>
                 <span>{l.name} <span className="muted">× {l.qty}</span></span>

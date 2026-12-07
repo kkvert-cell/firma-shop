@@ -63,13 +63,31 @@ export default async function ProductPage({ params, searchParams }: Props) {
       {ld.map((item, i) => (
         <script key={i} type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(item) }} />
       ))}
-      <Breadcrumbs items={[...crumbs.map((c) => ({ name: c.name, href: `/catalog/${c.slug}` })), { name: p.name }]} />
+      <div className="pdp-breadcrumbs">
+        <div className="pdp-breadcrumbs-full">
+          <Breadcrumbs items={[...crumbs.map((c) => ({ name: c.name, href: "/catalog/" + c.slug })), { name: p.name }]} />
+        </div>
+        <nav className="pdp-breadcrumbs-short breadcrumbs" aria-label="Коротка навігація">
+          <Link href="/">Головна</Link>
+          <span className="sep" aria-hidden="true">/</span>
+          {crumbs.length > 0 ? (
+            <Link href={"/catalog/" + crumbs[crumbs.length - 1].slug} className="pdp-breadcrumbs-parent">
+              {crumbs[crumbs.length - 1].name}
+            </Link>
+          ) : (
+            <span aria-current="page">Товар</span>
+          )}
+        </nav>
+      </div>
 
-      <div className="pdp">
-        <ProductGallery images={imageUrls} name={p.name} />
+      <div className="pdp pdp-compact-mobile">
+        <div className="pdp-gallery-column">
+          <ProductGallery images={imageUrls} name={p.name} />
+        </div>
 
-        <div>
-          <h1 className="heading page-title">{p.name}</h1>
+        <div className="pdp-info">
+          <div className="pdp-summary">
+            <h1 className="heading page-title">{p.name}</h1>
           <div className="data muted pdp-meta">
             {p.vendorCode && <span>Арт. {p.vendorCode}</span>}
             {p.brand && <span>{p.brand}</span>}
@@ -106,8 +124,10 @@ export default async function ProductPage({ params, searchParams }: Props) {
                 ? `Залишилось ${p.stockQty} шт.`
                 : "В наявності"}
           </p>
+          </div>
 
-          <div className="card buy-box">
+          <div className="card buy-box pdp-buy-box">
+            <div className="pdp-buy-controls">
             <AddToCart
               product={{
                 id: p.id,
@@ -120,7 +140,8 @@ export default async function ProductPage({ params, searchParams }: Props) {
               }}
             />
             <p><WishButton id={p.id} /></p>
-            <ul className="benefits">
+            </div>
+            <ul className="benefits pdp-benefits">
               <li><Icon name="truck" /><span><b>Доставка по Україні</b>Нова пошта або Укрпошта</span></li>
               <li><Icon name="card" /><span><b>Оплата</b>При отриманні або за реквізитами</span></li>
               <li><Icon name="return" /><span><b>Повернення</b>14 днів за законом</span></li>
