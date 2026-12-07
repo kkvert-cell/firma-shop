@@ -3,6 +3,7 @@
 // (на сторінку такої групи за прямим посиланням зайти можна, але в меню, картках, підгрупах і карті сайту її немає).
 // Результат на короткий час кешується в пам'яті (дерево змінюється рідко, а меню потрібне на кожній сторінці).
 
+import { cache as cachePerRender } from "react";
 import type { Run } from "./catalog";
 
 export type TreeNode = {
@@ -18,12 +19,19 @@ export type TreeNode = {
 
 const TTL_MS = 5 * 60_000;
 let cache: { at: number; tree: TreeNode[] } | null = null;
+let revision = 0;
 
 export function invalidateCatalogTree() {
   cache = null;
+  // If a read was already running, do not let it repopulate an invalidated tree.
+  revision++;
 }
 
-export async function getCatalogTree(run: Run): Promise<TreeNode[]> {
+// React memoization coalesces cold reads for the same runner *within one render*.
+// Never put an in-flight SQL Promise in a module-global cache: Cloudflare forbids
+// awaiting I/O started in a different HTTP request context.
+export const getCatalogTree = cachePerRender(async (run: Run): Promise<TreeNode[]> => {
+  const startedRevision = revision;
   if (cache && Date.now() - cache.at < TTL_MS) return cache.tree;
   const [cats, counts, images] = await Promise.all([
     run(`SELECT id, name, slug, path, "parentId", "imageUrl" FROM "Category" WHERE "isActive" = true AND path IS NOT NULL ORDER BY "sortOrder", name`),
@@ -71,9 +79,9 @@ export async function getCatalogTree(run: Run): Promise<TreeNode[]> {
     finish(r as TreeNode & { own: number; ownImage: string | null });
     return r.n > 0;
   });
-  cache = { at: Date.now(), tree };
+  if (revision === startedRevision) cache = { at: Date.now(), tree };
   return tree;
-}
+});
 
 export function findNode(tree: TreeNode[], id: string): TreeNode | null {
   for (const n of tree) {

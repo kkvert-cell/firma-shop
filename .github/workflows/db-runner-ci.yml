@@ -4,6 +4,11 @@ on:
     branches: [main]
     paths:
       - 'src/lib/catalog.ts'
+      - 'src/lib/db.ts'
+      - 'src/lib/hyperdrive-executor.ts'
+      - 'src/lib/catalog-tree.ts'
+      - 'tests/unit/**'
+      - 'wrangler.json'
       - '.github/workflows/db-runner-ci.yml'
   workflow_dispatch:
 permissions:
@@ -19,5 +24,7 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
+      - name: Hyperdrive lifecycle and catalog tree request tests
+        run: node --experimental-strip-types --test tests/unit/hyperdrive-executor.test.mjs tests/unit/catalog-tree-requests.test.mjs
       - run: npx tsc --noEmit
       - run: npm run build:worker
