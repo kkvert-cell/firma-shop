@@ -947,7 +947,7 @@ h1, h2, h3 { text-wrap: balance; }
     margin: 8px 0 0; font-size: var(--text-sm);
   }
   .pdp-compact-mobile .pdp-gallery-column { grid-area: gallery; min-width: 0; }
-  .pdp-compact-mobile .gallery-main { aspect-ratio: 4 / 3; max-height: 340px; }
+  .pdp-compact-mobile .gallery-main { width: 100%; aspect-ratio: auto; height: clamp(215px, 75vw, 340px); }
   .pdp-compact-mobile .gallery-thumbs {
     display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto;
     overscroll-behavior-inline: contain; scrollbar-width: thin;

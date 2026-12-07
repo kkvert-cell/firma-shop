@@ -78,6 +78,7 @@ async function run(browser,width){
    if(!(after.price.y<after.buy.y))throw Error('Price no longer before CTA');
    if(!(after.benefits.y>after.gallery.y))throw Error('Benefits must remain below image');
    if(after.buy.w<220)throw Error('Button too narrow '+JSON.stringify(after));
+   if(after.gallery.w<after.title.w-1)throw Error('Gallery does not fill column '+JSON.stringify(after));
    if(after.thumbs>5&&after.thumbRows>100)throw Error('Thumbnails wrap on mobile');
   }else{
    if(!(after.gallery.x<after.title.x))throw Error('Desktop gallery/details positions changed');
