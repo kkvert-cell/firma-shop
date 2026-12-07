@@ -74,13 +74,13 @@ async function inspect(browser,width) {
    if(initial.visibleLinks!==Math.min(initial.links,6))throw Error('Mobile hidden count mismatch '+JSON.stringify(initial));
    if(initial.documentW>width)throw Error('Overflow '+JSON.stringify(initial));
    if(initial.productGridW>initial.sectionW+1)throw Error('Products too wide '+JSON.stringify(initial));
-   if(!initial.buttonVisible)throw Error('Missing mobile toggle');
+   if(initial.links>6 && !initial.buttonVisible)throw Error('Missing mobile toggle: '+JSON.stringify(initial));
   } else {
    if(initial.visibleLinks!==initial.links||initial.buttonVisible)throw Error('Desktop changed '+JSON.stringify(initial));
   }
   await page.screenshot({path:'test-results/mobile-catalog/'+width+'-first.png'});
   let openState=null, closedState=null;
-  if(width<=760) {
+  if(width<=760 && initial.links>6) {
    await page.locator('.category-subnav-toggle').click();
    openState=await metrics();
    if(openState.visibleLinks!==openState.links||openState.buttonExpanded!=='true')throw Error('Expand failed '+JSON.stringify(openState));
