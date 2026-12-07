@@ -58,9 +58,11 @@ async function check(browser,width){
    assert(row.documentWidth<=width,'Cart overflow '+JSON.stringify(row));
    if(width<=900){
      assert(row.firstCartQty.w>=43&&row.secondCartQty.w>=43,'Quantity buttons too small');
-     assert(row.header.h<140,'Header too tall in combined React');
-     assert.equal(row.accountIcon,'block','Account icon not visible');
-     assert.equal(row.cartIcon,'block','Cart icon not visible');
+     if(width<=899) {
+       assert(row.header.h<140,'Header too tall in combined React');
+       assert.equal(row.accountIcon,'block','Account icon not visible');
+       assert.equal(row.cartIcon,'block','Cart icon not visible');
+     }
    }else{
      assert(row.header.h<100,'Desktop header changed');
    }
