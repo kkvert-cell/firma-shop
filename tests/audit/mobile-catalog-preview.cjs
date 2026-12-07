@@ -49,6 +49,7 @@ async function inspect(browser,width) {
       nav.appendChild(btn);
     }
     old.replaceWith(nav);
+   document.querySelector('.catalog-layout')?.classList.add('category-catalog-layout');
   });
   await page.waitForTimeout(400);
   async function metrics() {

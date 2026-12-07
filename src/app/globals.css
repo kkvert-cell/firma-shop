@@ -925,15 +925,15 @@ h1, h2, h3 { text-wrap: balance; }
   }
   .category-subnav-toggle:hover, .category-subnav-toggle:focus-visible { border-color: var(--color-accent); }
   /* Fix intrinsic min-content expansion that previously caused 400px document on 390px phone. */
-  .catalog-layout { grid-template-columns: minmax(0, 1fr); }
-  .catalog-layout > aside, .catalog-layout > section { min-width: 0; }
-  .catalog-layout .product-grid {
+  .category-catalog-layout { grid-template-columns: minmax(0, 1fr); }
+  .category-catalog-layout > aside, .category-catalog-layout > section { min-width: 0; }
+  .category-catalog-layout .product-grid {
     width: 100%; max-width: 100%; min-width: 0;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .catalog-layout .product-card { min-width: 0; }
-  .catalog-layout .product-card-title { overflow-wrap: anywhere; }
+  .category-catalog-layout .product-card { min-width: 0; }
+  .category-catalog-layout .product-card-title { overflow-wrap: anywhere; }
 }
 @media (max-width: 350px) {
-  .catalog-layout .product-grid { grid-template-columns: minmax(0, 1fr); }
+  .category-catalog-layout .product-grid { grid-template-columns: minmax(0, 1fr); }
 }

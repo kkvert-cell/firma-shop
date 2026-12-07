@@ -147,7 +147,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
 
       <div className="tick-divider" style={{ margin: "var(--space-4) 0" }} />
 
-      <div className="catalog-layout">
+      <div className="catalog-layout category-catalog-layout">
         <aside>
           <FilterPanel activeCount={chips.length}>
             <form method="get" action={basePath} className="filters-form">
