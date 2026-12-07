@@ -4,6 +4,7 @@ import React from 'react';
 import {renderToPipeableStream} from 'react-dom/server';
 import {PassThrough} from 'node:stream';
 import {getCatalogTree,invalidateCatalogTree} from '../../src/lib/catalog-tree.ts';
+import {requestDbScope} from '../../src/lib/request-db-context.ts';
 
 function fakeSql({fail=false}={}){
  const state={queries:0};
@@ -34,10 +35,10 @@ async function renderConcurrent(run){
   });
  });
 }
-test('React SSR concurrently requesting same cold tree performs 3 queries, not 6',async()=>{
+test('request-scoped concurrent tree reads perform 3 queries, not 6',async()=>{
  invalidateCatalogTree();
  const {state,run}=fakeSql();
- const html=await renderConcurrent(run);
+ const html=await requestDbScope.run({},()=>renderConcurrent(run));
  assert.equal(html,'<span>1</span><span>1</span>');
  assert.equal(state.queries,3);
 });
@@ -59,4 +60,27 @@ test('failed tree read is not cached and next read succeeds',async()=>{
  const tree=await getCatalogTree(good.run);
  assert.equal(tree.length,1);
  assert.equal(good.state.queries,3);
+});
+
+test('separate request scopes do not share pending database I/O',async()=>{
+ invalidateCatalogTree();
+ const first=fakeSql(), second=fakeSql();
+ await Promise.all([
+  requestDbScope.run({},()=>getCatalogTree(first.run)),
+  requestDbScope.run({},()=>getCatalogTree(second.run))
+ ]);
+ assert.equal(first.state.queries,3);
+ assert.equal(second.state.queries,3);
+});
+test('invalidate while reading prevents old response overwriting shared TTL cache',async()=>{
+ invalidateCatalogTree();
+ const old=fakeSql();
+ const pending=requestDbScope.run({},()=>getCatalogTree(old.run));
+ invalidateCatalogTree();
+ const fresh=fakeSql();
+ await requestDbScope.run({},()=>getCatalogTree(fresh.run));
+ await pending;
+ const later=fakeSql();
+ await getCatalogTree(later.run);
+ assert.equal(later.state.queries,0,'stale pending read must not replace fresh global TTL cache');
 });

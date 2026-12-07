@@ -5,6 +5,7 @@ import handler from "./.open-next/worker.js";
 import { CRON_PROM, runPromRefresh, runScheduled } from "./src/lib/scheduled";
 import { pageRule, withPageCache } from "./src/lib/page-cache";
 import { legacyRedirect } from "./src/lib/legacy-redirects";
+import { requestDbScope } from "./src/lib/request-db-context";
 
 // Идентификатор сборки: файл BUILD_ID лежит среди статических файлов сайта (.open-next/assets/BUILD_ID) и меняется при каждой сборке.
 // Он входит в ключ кэша страниц, чтобы после деплоя (или отката) не отдавались копии HTML со ссылками на CSS/JS другой сборки (они дают 404).
@@ -37,6 +38,7 @@ function buildVersion(request: Request, env: Record<string, unknown>): Promise<s
 export default {
   // Кэш публичных страниц перед Next.js (см. src/lib/page-cache.ts); PAGE_CACHE=off отключает его
   async fetch(request: Request, env: Record<string, unknown>, ctx: { waitUntil(p: Promise<unknown>): void }) {
+    return requestDbScope.run({}, async () => {
     (globalThis as unknown as { __FIRMA_ENV?: unknown }).__FIRMA_ENV = env; // привязки Cloudflare (Hyperdrive) для src/lib/db.ts
     // Редиректы (www → основной домен, старые ссылки Prom) выполняются до Next.js; база нужна только для старых ссылок Prom
     const path = new URL(request.url).pathname;
@@ -48,14 +50,17 @@ export default {
     // Номер сборки нужен только публичным страницам из списка кэша; остальные запросы (админка, API, корзина…) его не ждут
     const version = pageRule(path) ? await buildVersion(request, env) : "";
     return withPageCache(request, () => handler.fetch(request, env, ctx), ctx, { cache: store, enabled: env.PAGE_CACHE !== "off" && (version !== "" || !pageRule(path)), version });
+    });
   },
 
   async scheduled(event: { scheduledTime: number; cron?: string }, env: Record<string, unknown>, ctx: { waitUntil(p: Promise<unknown>): void }) {
+    return requestDbScope.run({}, () => {
     // Next.js читает настройки из process.env; для запуска по расписанию переносим секреты туда сами
     for (const [k, v] of Object.entries(env)) if (typeof v === "string") process.env[k] = v;
     (globalThis as unknown as { __FIRMA_ENV?: unknown }).__FIRMA_ENV = env;
     const when = new Date(event.scheduledTime);
     ctx.waitUntil(event.cron === CRON_PROM ? runPromRefresh(when) : runScheduled(when));
+    });
   },
 };
 

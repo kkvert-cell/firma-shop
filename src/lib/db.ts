@@ -6,6 +6,7 @@ import PgClient from "pg/lib/client.js";
 import type { Client as PgClientType, ClientConfig } from "pg";
 const Client = PgClient as unknown as new (config: ClientConfig) => PgClientType;
 import { markDbError } from "./db-health";
+import { requestDbScope } from "./request-db-context";
 import { createHyperdriveExecutor } from "./hyperdrive-executor";
 
 // Все обращения к базе в проекте идут через один интерфейс: вызов sql(запрос, параметры) (и sql`...` в legacy-redirects.ts).
@@ -131,8 +132,14 @@ function watched(sql: Sql): Sql {
 }
 
 export function getSql() {
+  const context = requestDbScope.getStore();
+  if (context?.sql) return context.sql as Sql;
   try {
-    return watched(createDriver(process.env.DB_DRIVER || "neon"));
+    const sql = watched(createDriver(process.env.DB_DRIVER || "neon"));
+    // Share the same runner and its single Hyperdrive socket only within
+    // this HTTP/cron invocation. No cross-request connection reuse.
+    if (context) context.sql = sql;
+    return sql;
   } catch (e) {
     // Не удалось даже создать подключение (нет привязки HYPERDRIVE, нет DATABASE_URL, неверный DB_DRIVER):
     // это такой же сбой базы, как недоступный Supabase. Вне запроса к сайту (cron, сборка) markDbError ничего не делает.

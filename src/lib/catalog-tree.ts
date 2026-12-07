@@ -4,6 +4,7 @@
 // Результат на короткий час кешується в пам'яті (дерево змінюється рідко, а меню потрібне на кожній сторінці).
 
 import { cache as cachePerRender } from "react";
+import { requestDbScope } from "./request-db-context";
 import type { Run } from "./catalog";
 
 export type TreeNode = {
@@ -27,10 +28,11 @@ export function invalidateCatalogTree() {
   revision++;
 }
 
-// React memoization coalesces cold reads for the same runner *within one render*.
-// Never put an in-flight SQL Promise in a module-global cache: Cloudflare forbids
-// awaiting I/O started in a different HTTP request context.
-export const getCatalogTree = cachePerRender(async (run: Run): Promise<TreeNode[]> => {
+// React can memoize reads during an RSC render. The Cloudflare Worker also
+// provides an explicit AsyncLocalStorage scope for the *entire fetch/cron*
+// invocation, including RSC and route handlers where React cache is absent.
+// Never save an in-flight SQL Promise at module/global level.
+const readTree = async (run: Run): Promise<TreeNode[]> => {
   const startedRevision = revision;
   if (cache && Date.now() - cache.at < TTL_MS) return cache.tree;
   const [cats, counts, images] = await Promise.all([
@@ -81,7 +83,22 @@ export const getCatalogTree = cachePerRender(async (run: Run): Promise<TreeNode[
   });
   if (revision === startedRevision) cache = { at: Date.now(), tree };
   return tree;
-});
+};
+
+const reactReadTree = cachePerRender(readTree);
+export function getCatalogTree(run: Run): Promise<TreeNode[]> {
+  if (cache && Date.now() - cache.at < TTL_MS) return Promise.resolve(cache.tree);
+  const context = requestDbScope.getStore();
+  if (context) {
+    if (context.treeLoading?.revision !== revision) {
+      // One Promise per *invocation*, not per Worker isolate.
+      context.treeLoading = { revision, promise: readTree(run) };
+    }
+    return context.treeLoading.promise as Promise<TreeNode[]>;
+  }
+  // Next.js local dev / components rendered without the Worker entry point.
+  return reactReadTree(run);
+}
 
 export function findNode(tree: TreeNode[], id: string): TreeNode | null {
   for (const n of tree) {

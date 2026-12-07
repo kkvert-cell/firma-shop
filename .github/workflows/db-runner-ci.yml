@@ -7,6 +7,8 @@ on:
       - 'src/lib/db.ts'
       - 'src/lib/hyperdrive-executor.ts'
       - 'src/lib/catalog-tree.ts'
+      - 'src/lib/request-db-context.ts'
+      - 'worker.ts'
       - 'tests/unit/**'
       - 'wrangler.json'
       - '.github/workflows/db-runner-ci.yml'
