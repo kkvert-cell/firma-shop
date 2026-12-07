@@ -904,3 +904,101 @@ h1, h2, h3 { text-wrap: balance; }
 .account-nav { display: flex; flex-wrap: wrap; gap: var(--space-2, 8px); margin: var(--space-3, 12px) 0 var(--space-4, 16px); }
 .wish-btn { width: 100%; margin-top: var(--space-2, 8px); }
 .wish-btn[aria-pressed="true"] { border-color: var(--color-accent); }
+
+/* Responsive storefront header — two rows on phones instead of three.
+   Desktop appearance and the catalog menu panel remain unchanged. */
+.header-account-icon, .header-cart-icon { display: none; }
+
+@media (max-width: 760px) {
+  .site-header .site-header-inner {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) 44px 44px;
+    grid-template-rows: 44px 44px;
+    grid-template-areas:
+      "brand catalog account cart"
+      "search search search search";
+    column-gap: 8px;
+    row-gap: 8px;
+    padding: 8px 16px;
+    align-items: center;
+  }
+  .site-header .site-header-inner > .brand {
+    grid-area: brand;
+    min-width: 0;
+    min-height: 44px;
+    display: flex;
+  }
+  .site-header .site-header-inner > .cat-menu {
+    grid-area: catalog;
+    min-width: 0;
+    justify-self: start;
+  }
+  .site-header .site-header-inner > .header-search {
+    grid-area: search;
+    order: initial;
+    flex-basis: auto;
+    min-width: 0;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+  }
+  .site-header .site-header-inner .header-account {
+    grid-area: account;
+    width: 44px;
+    height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    border: 1px solid var(--color-border);
+    background: var(--color-bg-raised);
+    color: var(--color-navy);
+    margin: 0;
+  }
+  .site-header .site-header-inner .header-account-icon { display: block; flex: none; }
+  .site-header .site-header-inner .header-account-text { display: none; }
+  .site-header .site-header-inner > .cart-link {
+    grid-area: cart;
+    position: relative;
+    justify-self: end;
+    margin-left: 0;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+  }
+  .site-header .site-header-inner .header-cart-icon { display: block; flex: none; }
+  .site-header .site-header-inner .cart-link-text { display: none; }
+  .site-header .site-header-inner .cart-badge {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    min-width: 19px;
+    height: 19px;
+    line-height: 19px;
+    padding: 0 4px;
+    border: 1px solid var(--color-border);
+  }
+  .site-header .site-header-inner .cat-menu-btn { min-height: 44px; white-space: nowrap; }
+  .site-header .site-header-inner .header-search .search-form { width: 100%; }
+  .site-header .site-header-inner .header-search input { min-width: 0; }
+  .site-header .site-header-inner .header-search .btn-primary { min-height: 44px; }
+}
+
+/* On narrow phones, retain the catalog button and its accessible name,
+   but use the burger-only visual to prevent overlap with the account/cart icons. */
+@media (max-width: 365px) {
+  .site-header .site-header-inner { column-gap: 6px; }
+  .site-header .site-header-inner .cat-menu-btn {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+  .site-header .site-header-inner .cat-menu-btn-label { display: none; }
+  .site-header .site-header-inner .brand { gap: 7px; }
+}

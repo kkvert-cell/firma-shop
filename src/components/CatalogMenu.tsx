@@ -45,9 +45,9 @@ export default function CatalogMenu({ groups }: { groups: MenuGroup[] }) {
 
   return (
     <div className="cat-menu">
-      <button type="button" className="cat-menu-btn" aria-expanded={open} aria-controls="cat-menu-panel" onClick={() => setOpen((v) => !v)}>
+      <button type="button" className="cat-menu-btn" aria-label="Каталог" aria-expanded={open} aria-controls="cat-menu-panel" onClick={() => setOpen((v) => !v)}>
         <span className="cat-menu-burger" aria-hidden="true"><i /><i /><i /></span>
-        Каталог
+        <span className="cat-menu-btn-label">Каталог</span>
       </button>
       {open && (
         <>

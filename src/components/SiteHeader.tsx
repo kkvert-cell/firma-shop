@@ -32,7 +32,13 @@ export default async function SiteHeader() {
         <CatalogMenu groups={groups} />
         <SearchBox className="header-search" placeholder="Назва або артикул" />
         <a href={`tel:${SHOP_PHONE}`} className="header-link header-phone">{SHOP_PHONE_TEXT}</a>
-        <Link href="/account" className="header-link">Кабінет</Link>
+        <Link href="/account" className="header-link header-account" aria-label="Особистий кабінет">
+          <svg className="header-account-icon" width={22} height={22} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <circle cx="12" cy="8" r="3.5" />
+            <path d="M4.5 20c.6-4.3 3-6 7.5-6s6.9 1.7 7.5 6" />
+          </svg>
+          <span className="header-account-text">Кабінет</span>
+        </Link>
         <CartLink />
       </div>
     </header>
