@@ -3,14 +3,13 @@
 
 import type { Run } from "./catalog";
 import { OLD_PRICE_SQL } from "./sales";
+import { escapeSearchLike, searchPredicates } from "./search-match";
 
 export type SuggestProduct = { name: string; slug: string; price: number; oldPrice: number | null; isAvailable: boolean; image: string | null };
 export type SuggestCategory = { name: string; slug: string; path: string };
 export type Suggestions = { products: SuggestProduct[]; categories: SuggestCategory[]; total: number };
 
 export const EMPTY_SUGGESTIONS: Suggestions = { products: [], categories: [], total: 0 };
-
-const like = (s: string) => s.replace(/[\\%_]/g, "\\$&");
 
 export function suggestTokens(q: string): string[] {
   return q.trim().split(/\s+/).filter(Boolean).slice(0, 5).map((t) => t.slice(0, 30));
@@ -20,12 +19,10 @@ export async function suggest(run: Run, q: string, limit = 6): Promise<Suggestio
   const tokens = suggestTokens(q);
   if (tokens.join("").length < 2) return EMPTY_SUGGESTIONS;
 
-  const params: unknown[] = tokens.map((t) => `%${like(t)}%`);
-  params.push(`${like(tokens[0])}%`); // «начинается с» — такие подсказки идут первыми
+  const params: unknown[] = [];
+  const { product: prodWhere, category: catWhere } = searchPredicates(tokens, params);
+  params.push(`${escapeSearchLike(tokens[0])}%`); // exact typed prefix ranks first
   const startN = params.length;
-
-  const prodWhere = tokens.map((_, i) => `(p.name ILIKE $${i + 1} OR p."vendorCode" ILIKE $${i + 1} OR p.sku ILIKE $${i + 1})`).join(" AND ");
-  const catWhere = tokens.map((_, i) => `c.name ILIKE $${i + 1}`).join(" AND ");
 
   const [prods, cats] = await Promise.all([
     run(
