@@ -1,0 +1,51 @@
+name: Mobile header layout checks
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/components/SiteHeader.tsx'
+      - 'src/components/CartLink.tsx'
+      - 'src/components/CatalogMenu.tsx'
+      - 'src/app/globals.css'
+      - 'tests/audit/mobile-header-preview.cjs'
+      - '.github/workflows/mobile-header-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm run build:worker
+  responsive-preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Install Chromium
+        run: |
+          npm install --no-save --package-lock=false playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Preview proposed layout in an isolated browser
+        run: node tests/audit/mobile-header-preview.cjs
+      - name: Save screenshots and metrics
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: mobile-header-preview
+          path: test-results/header/
+          if-no-files-found: ignore
