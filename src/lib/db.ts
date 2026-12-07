@@ -98,7 +98,18 @@ function createDriver(kind: string): Sql {
     // rejections, even when the HTTP response is 200. Cloudflare cleans up the
     // Worker-side connection when this invocation ends: do NOT call end().
     // Each getSql()/getRunner() constructs its own request-local executor.
-    const exec = createHyperdriveExecutor(() => new Client({ connectionString: cs, ...timeouts }));
+    const exec = createHyperdriveExecutor(() => {
+      const client = new Client({ connectionString: cs, ...timeouts });
+      // node-postgres emits an EventEmitter "error" for unexpected idle
+      // disconnects. Without a listener, Node treats that as an uncaught
+      // exception. Query errors still reject their own Promises and are
+      // recorded by watched(); this handler only logs idle socket failures.
+      client.on("error", (error: Error) => {
+        const message = error instanceof Error ? error.message : String(error);
+        console.error("[hyperdrive] PostgreSQL client socket error:", message.slice(0, 300));
+      });
+      return client;
+    });
     return ((...args: unknown[]) => {
       const { text, params } = parseCall(args);
       return exec(text, params);
