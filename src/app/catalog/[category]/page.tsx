@@ -1,13 +1,12 @@
 import RichText from "@/components/RichText";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
-import SmartImage from "@/components/SmartImage";
-import { thumb } from "@/lib/image";
 import type { Metadata } from "next";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import ProductCard from "@/components/ProductCard";
 import Pagination from "@/components/Pagination";
 import FilterPanel from "@/components/FilterPanel";
+import SubcategoryTiles from "@/components/SubcategoryTiles";
 import { SITE_URL, SITE_NAME, formatPrice, plural } from "@/lib/site";
 import { jsonLd, breadcrumbJsonLd } from "@/lib/seo";
 import {
@@ -144,21 +143,11 @@ export default async function CategoryPage({ params, searchParams }: Props) {
         {!hasActiveFilters(lp) && inStockN > 0 && inStockN < list.total ? ` · у наявності: ${inStockN}` : ""}
       </p>
 
-      {subs.length > 0 && (
-        <nav className="sub-tiles" aria-label="Підгрупи">
-          {subs.map((s) => (
-            <Link key={s.id} href={`/catalog/${s.slug}`} className="sub-tile">
-              <span className="sub-tile-img">{s.image ? <SmartImage src={thumb(s.image, 120)} fallback={s.image} alt="" /> : null}</span>
-              <span className="sub-tile-name">{s.name}</span>
-              <span className="sub-tile-n">{s.n}</span>
-            </Link>
-          ))}
-        </nav>
-      )}
+      {subs.length > 0 && <SubcategoryTiles subs={subs} />}
 
       <div className="tick-divider" style={{ margin: "var(--space-4) 0" }} />
 
-      <div className="catalog-layout">
+      <div className="catalog-layout category-catalog-layout">
         <aside>
           <FilterPanel activeCount={chips.length}>
             <form method="get" action={basePath} className="filters-form">
