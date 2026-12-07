@@ -54,7 +54,7 @@ async function check(browser,w){
           cart:getComputedStyle(document.querySelector('.header-cart-icon')).display!=='none'
         }};
     });
-    if(w<=760){
+    if(w<=899){
       if(d.docW>w)throw Error('Horizontal overflow '+JSON.stringify(d));
       if(d.header.h>=145)throw Error('Header not compact '+JSON.stringify(d));
       if(d.catalog.h<43||d.cart.h<43||d.account.h<43||d.input.w<140)throw Error('Touch target/search width '+JSON.stringify(d));
@@ -63,6 +63,7 @@ async function check(browser,w){
       if(!(d.cart.x>=d.account.x+d.account.w-1&&d.account.x>=d.catalog.x+d.catalog.w-1))throw Error('Action buttons overlap '+JSON.stringify(d));
     }else{
       if(d.header.h>=100)throw Error('Desktop header grew '+JSON.stringify(d));
+      if(d.input.w<140)throw Error('Desktop search squeezed '+JSON.stringify(d));
       if(d.iconsVisible.account||d.iconsVisible.cart)throw Error('Desktop icons unexpectedly visible');
     }
     await page.screenshot({path:'test-results/header/'+w+'.png',fullPage:false});
@@ -81,7 +82,7 @@ async function check(browser,w){
 }
 (async()=>{
   const browser=await chromium.launch({headless:true});
-  try{for(const w of [320,360,390,430,760,768,1365])await check(browser,w);}
+  try{for(const w of [320,360,390,430,760,768,899,900,1365])await check(browser,w);}
   finally{await browser.close();}
   fs.writeFileSync('test-results/header/report.json',JSON.stringify(report,null,2));
 })().catch(e=>{console.error('HEADER_TEST_FAIL',e.stack);process.exitCode=1;});

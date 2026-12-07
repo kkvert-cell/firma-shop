@@ -909,7 +909,7 @@ h1, h2, h3 { text-wrap: balance; }
    Desktop appearance and the catalog menu panel remain unchanged. */
 .header-account-icon, .header-cart-icon { display: none; }
 
-@media (max-width: 760px) {
+@media (max-width: 899px) {
   .site-header .site-header-inner {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) 44px 44px;
@@ -922,6 +922,7 @@ h1, h2, h3 { text-wrap: balance; }
     padding: 8px 16px;
     align-items: center;
   }
+  .site-header .site-header-inner > .header-phone { display: none; }
   .site-header .site-header-inner > .brand {
     grid-area: brand;
     min-width: 0;
@@ -946,6 +947,7 @@ h1, h2, h3 { text-wrap: balance; }
     grid-area: account;
     width: 44px;
     height: 44px;
+    box-sizing: border-box;
     display: inline-flex;
     align-items: center;
     justify-content: center;
