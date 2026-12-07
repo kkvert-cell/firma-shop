@@ -3,6 +3,7 @@
 // и повторяем запрос. Файлы sql/migration-007-… и 008-… делают то же самое вручную.
 
 import type { Run } from "./catalog";
+import { requestDbScope } from "./request-db-context";
 
 const STATEMENTS = [
   `ALTER TABLE "Product" ADD COLUMN IF NOT EXISTS "isHidden" BOOLEAN NOT NULL DEFAULT false`,
@@ -30,20 +31,38 @@ const needsMigration = (e: unknown) => {
   return /does not exist/i.test(m) && /(isHidden|lockedFields|homeFlags|saleStartsAt|saleEndsAt|saleEndedPrice|PriceLog|promId|nameSource|nameAuto|inFeed|imageUrl|groupId|legacyCategoryId|source)/.test(m);
 };
 
-let healing: Promise<void> | null = null;
-
 export function healRun(run: Run): Run {
+  // Keep pending migration I/O inside one request. A module-global Promise can
+  // accidentally be awaited by another Worker invocation, which Cloudflare
+  // prohibits ("Cannot perform I/O on behalf of a different request").
+  let localHealing: Promise<void> | undefined;
   return async (q, p) => {
     try {
       return await run(q, p);
     } catch (e) {
       if (!needsMigration(e)) throw e;
-      healing ??= (async () => {
-        for (const s of STATEMENTS) await run(s, []);
-      })().finally(() => {
-        healing = null;
-      });
-      await healing;
+      const scope = requestDbScope.getStore();
+      let pending = scope?.schemaHealing ?? localHealing;
+      if (!pending) {
+        pending = (async () => {
+          for (const s of STATEMENTS) await run(s, []);
+        })();
+        if (scope) scope.schemaHealing = pending;
+        else localHealing = pending;
+        const current = pending;
+        // Clear the slot after success or failure so an invocation can retry.
+        void current.then(
+          () => {
+            if (scope?.schemaHealing === current) scope.schemaHealing = undefined;
+            if (localHealing === current) localHealing = undefined;
+          },
+          () => {
+            if (scope?.schemaHealing === current) scope.schemaHealing = undefined;
+            if (localHealing === current) localHealing = undefined;
+          },
+        );
+      }
+      await pending;
       return run(q, p);
     }
   };

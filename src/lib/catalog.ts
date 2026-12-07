@@ -11,7 +11,10 @@ import { findNode, flattenTree, getCatalogTree } from "./catalog-tree";
 export type Row = Record<string, unknown>;
 export type Run = (query: string, params?: unknown[]) => Promise<Row[]>;
 
-export const getRunner = (): Run => healRun(getSql() as unknown as Run);
+// React's cache() is scoped to the server render, not the Worker global scope.
+// Share one Hyperdrive pg Client across components during a render. Outside SSR
+// (API/cron), callers create their own handler-local getSql() as before.
+export const getRunner = cache((): Run => healRun(getSql() as unknown as Run));
 
 // ---------- Типы ----------
 

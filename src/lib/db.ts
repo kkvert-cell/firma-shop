@@ -6,6 +6,8 @@ import PgClient from "pg/lib/client.js";
 import type { Client as PgClientType, ClientConfig } from "pg";
 const Client = PgClient as unknown as new (config: ClientConfig) => PgClientType;
 import { markDbError } from "./db-health";
+import { requestDbScope } from "./request-db-context";
+import { createHyperdriveExecutor } from "./hyperdrive-executor";
 
 // Все обращения к базе в проекте идут через один интерфейс: вызов sql(запрос, параметры) (и sql`...` в legacy-redirects.ts).
 // Драйвер выбирается переменной DB_DRIVER, поэтому смена базы не требует правок остального кода:
@@ -45,8 +47,10 @@ function parseCall(args: unknown[]): { text: string; params: unknown[] | undefin
 
 const MAX_PARALLEL = 4; // одновременных соединений на один runner: в Workers одновременно открытых соединений не больше 6
 
-// Postgres по TCP (pg). На каждый запрос — своё короткое соединение: в Cloudflare Workers соединение нельзя
-// переиспользовать между запросами сайта, а Hyperdrive держит пул у себя, поэтому открывать соединение дёшево.
+// Локальний/direct postgres: коротке з'єднання на кожен запит із явним end().
+// Hyperdrive використовує окремий executor нижче: один pg.Client на SSR/cron
+// invocation без end(), згідно з актуальними рекомендаціями Cloudflare.
+// Ніколи не переносимо TCP-клієнти між HTTP-запитами.
 function pgRunner(config: () => ClientConfig): Sql {
   let active = 0;
   const waiters: (() => void)[] = [];
@@ -89,7 +93,27 @@ function createDriver(kind: string): Sql {
   if (kind === "hyperdrive") {
     const cs = (workerEnv().HYPERDRIVE as { connectionString?: string } | undefined)?.connectionString;
     if (!cs) throw new Error("DB_DRIVER=hyperdrive, але привʼязку HYPERDRIVE не знайдено (wrangler.json → hyperdrive)");
-    return pgRunner(() => ({ connectionString: cs, ...timeouts })); // Hyperdrive сам шифрует канал до базы
+    // Hyperdrive reuses connections to Supabase at the edge. Using client.end()
+    // for every SQL statement can generate late pg-cloudflare socket read
+    // rejections, even when the HTTP response is 200. Cloudflare cleans up the
+    // Worker-side connection when this invocation ends: do NOT call end().
+    // Each getSql()/getRunner() constructs its own request-local executor.
+    const exec = createHyperdriveExecutor(() => {
+      const client = new Client({ connectionString: cs, ...timeouts });
+      // node-postgres emits an EventEmitter "error" for unexpected idle
+      // disconnects. Without a listener, Node treats that as an uncaught
+      // exception. Query errors still reject their own Promises and are
+      // recorded by watched(); this handler only logs idle socket failures.
+      client.on("error", (error: Error) => {
+        const message = error instanceof Error ? error.message : String(error);
+        console.error("[hyperdrive] PostgreSQL client socket error:", message.slice(0, 300));
+      });
+      return client;
+    });
+    return ((...args: unknown[]) => {
+      const { text, params } = parseCall(args);
+      return exec(text, params);
+    }) as unknown as Sql;
   }
   if (kind === "postgres") {
     const url = process.env.DATABASE_URL;
@@ -119,8 +143,14 @@ function watched(sql: Sql): Sql {
 }
 
 export function getSql() {
+  const context = requestDbScope.getStore();
+  if (context?.sql) return context.sql as Sql;
   try {
-    return watched(createDriver(process.env.DB_DRIVER || "neon"));
+    const sql = watched(createDriver(process.env.DB_DRIVER || "neon"));
+    // Share the same runner and its single Hyperdrive socket only within
+    // this HTTP/cron invocation. No cross-request connection reuse.
+    if (context) context.sql = sql;
+    return sql;
   } catch (e) {
     // Не удалось даже создать подключение (нет привязки HYPERDRIVE, нет DATABASE_URL, неверный DB_DRIVER):
     // это такой же сбой базы, как недоступный Supabase. Вне запроса к сайту (cron, сборка) markDbError ничего не делает.

@@ -1,0 +1,37 @@
+name: Request-scoped SQL runner - build checks
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/lib/catalog.ts'
+      - 'src/lib/db.ts'
+      - 'src/lib/hyperdrive-executor.ts'
+      - 'src/lib/catalog-tree.ts'
+      - 'src/lib/request-db-context.ts'
+      - 'src/lib/schema-heal.ts'
+      - 'worker.ts'
+      - 'tests/unit/**'
+      - 'wrangler.json'
+      - '.github/workflows/db-runner-ci.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Unit test Hyperdrive socket lifecycle
+        run: node --experimental-strip-types --test tests/unit/hyperdrive-executor.test.mjs
+      - name: Bundle request-context tests with local TS imports
+        run: ./node_modules/.bin/esbuild tests/unit/catalog-tree-requests.test.mjs --bundle --platform=node --format=esm --packages=external --outfile=.catalog-tree-tests.mjs
+      - name: Unit test request-scoped catalog reads
+        run: node --test .catalog-tree-tests.mjs
+      - run: npx tsc --noEmit
+      - run: npm run build:worker
