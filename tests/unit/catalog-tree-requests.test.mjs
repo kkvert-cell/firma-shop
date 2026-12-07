@@ -96,3 +96,73 @@ test('failed request-local tree promise is discarded for retry in same request',
   assert.equal(good.state.queries,3);
  });
 });
+
+test('schema migration promises never cross concurrent Worker request contexts',async()=>{
+ const {healRun}=await import('../../src/lib/schema-heal.ts');
+ const makeRun=()=>{
+   const stats={selects:0,ddl:0};
+   const run=async(query)=>{
+     if(query.startsWith('SELECT')){
+       stats.selects++;
+       if(stats.selects===1)throw Error('column "isHidden" does not exist');
+       return [];
+     }
+     stats.ddl++;
+     await new Promise(r=>setTimeout(r,1));
+     return [];
+   };
+   return {run,stats};
+ };
+ const a=makeRun(),b=makeRun();
+ await Promise.all([
+   requestDbScope.run({},()=>healRun(a.run)('SELECT "isHidden" FROM "Product"')),
+   requestDbScope.run({},()=>healRun(b.run)('SELECT "isHidden" FROM "Product"'))
+ ]);
+ assert.equal(a.stats.selects,2);
+ assert.equal(b.stats.selects,2);
+ assert(a.stats.ddl>0&&b.stats.ddl>0,'Each request must run its own migration I/O');
+ assert.equal(a.stats.ddl,b.stats.ddl);
+});
+
+test('schema healing coalesces concurrent migration attempts inside same request',async()=>{
+ const {healRun}=await import('../../src/lib/schema-heal.ts');
+ const stats={firstRead:0,ddl:0};
+ const run=async(query)=>{
+   if(query.startsWith('SELECT')) {
+     stats.firstRead++;
+     if(stats.firstRead<=2)throw Error('column "isHidden" does not exist');
+     return [];
+   }
+   stats.ddl++;
+   await new Promise(r=>setTimeout(r,1));
+   return [];
+ };
+ await requestDbScope.run({},async()=>{
+   const a=healRun(run),b=healRun(run);
+   await Promise.all([a('SELECT "isHidden" FROM "Product"'),b('SELECT "isHidden" FROM "Product"')]);
+ });
+ assert.equal(stats.firstRead,4);
+ assert(stats.ddl>0 && stats.ddl<35,'Should run one migration batch, not two');
+});
+
+test('schema healing failure does not poison future retry in same request',async()=>{
+ const {healRun}=await import('../../src/lib/schema-heal.ts');
+ let firstRead=true, firstMigration=true, ddl=0;
+ const run=async(query)=>{
+   if(query.startsWith('SELECT')){
+     if(firstRead){firstRead=false;throw Error('column "isHidden" does not exist');}
+     return [];
+   }
+   ddl++;
+   if(firstMigration){firstMigration=false;throw Error('migration failed');}
+   return [];
+ };
+ await requestDbScope.run({},async()=>{
+   const a=healRun(run);
+   await assert.rejects(a('SELECT "isHidden" FROM "Product"'),/migration failed/);
+   // A fresh attempt in this request should not reuse a rejected global Promise.
+   firstRead=true;
+   await a('SELECT "isHidden" FROM "Product"');
+ });
+ assert(ddl>2);
+});

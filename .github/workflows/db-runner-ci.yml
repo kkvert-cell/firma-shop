@@ -8,6 +8,7 @@ on:
       - 'src/lib/hyperdrive-executor.ts'
       - 'src/lib/catalog-tree.ts'
       - 'src/lib/request-db-context.ts'
+      - 'src/lib/schema-heal.ts'
       - 'worker.ts'
       - 'tests/unit/**'
       - 'wrangler.json'

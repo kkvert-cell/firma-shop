@@ -9,6 +9,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 export type DbRequestScope = {
   sql?: unknown;
   treeLoading?: { revision: number; promise: Promise<unknown> };
+  schemaHealing?: Promise<void>;
 };
 
 const KEY = Symbol.for("firma-shop.requestDbScope");
