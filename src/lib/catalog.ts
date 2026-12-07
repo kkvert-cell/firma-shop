@@ -11,7 +11,10 @@ import { findNode, flattenTree, getCatalogTree } from "./catalog-tree";
 export type Row = Record<string, unknown>;
 export type Run = (query: string, params?: unknown[]) => Promise<Row[]>;
 
-export const getRunner = (): Run => healRun(getSql() as unknown as Run);
+// Reuse one SQL runner during a React SSR request; its 4-connection limiter then covers
+// concurrent metadata, header, facets and product queries instead of resetting per caller.
+// Outside a React request, cache() transparently falls back to a new runner.
+export const getRunner = cache((): Run => healRun(getSql() as unknown as Run));
 
 // ---------- Типы ----------
 
