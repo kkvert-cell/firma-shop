@@ -1,0 +1,41 @@
+name: Firmashop browser smoke tests
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firmashop-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Playwright browser
+        run: |
+          npm install --no-save --package-lock=false playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Wait for Cloudflare deployment (push only)
+        if: github.event_name == 'push'
+        run: sleep 120
+      - name: Run public storefront checks
+        env:
+          SITE_URL: https://firmashop.com.ua
+        run: node tests/smoke/site-smoke.cjs
+      - name: Upload failure screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: firmashop-smoke-screenshots
+          path: test-results/
+          if-no-files-found: ignore
