@@ -64,7 +64,9 @@ async function run(browser,width){
     await full(page,(width===390?'mobile':'desktop')+'-home');
     // Grab below the hero for visibility of category card density and promotional content.
     await page.evaluate(()=>scrollTo(0,Math.round(innerHeight*.82)));
-    await sleep(300);
+    await sleep(2600);
+    const homeImgs=await page.evaluate(()=>({groups:[...document.querySelectorAll('.group-card img')].map(x=>({complete:x.complete,width:x.naturalWidth})),collections:[...document.querySelectorAll('.hc-thumb img')].map(x=>({complete:x.complete,width:x.naturalWidth}))}));
+    console.log('VIMAGE|'+JSON.stringify({width,stage:'home-scrolled-after-2.6s',...homeImgs}));
     await shot(page,(width===390?'mobile':'desktop')+'-home-scroll');
     await page.evaluate(()=>scrollTo(0,0));
     await page.locator('.cat-menu-btn').click();
@@ -84,12 +86,29 @@ async function run(browser,width){
     await metrics(page,'category',width);
     await shot(page,(width===390?'mobile':'desktop')+'-category');
     await full(page,(width===390?'mobile':'desktop')+'-category');
+    const categoryGrid=await page.evaluate(()=>{
+      const grid=document.querySelector('.product-grid');
+      if(!grid)return null;
+      const r=grid.getBoundingClientRect();
+      return {left:r.left,right:r.right,width:r.width,scrollWidth:grid.scrollWidth,parentWidth:grid.parentElement?.getBoundingClientRect().width,cssColumns:getComputedStyle(grid).gridTemplateColumns,firstCardWidth:grid.querySelector('.product-card')?.getBoundingClientRect().width};
+    });
+    console.log('VGRID|'+JSON.stringify({width,...categoryGrid}));
+    if(width===390) {
+      await page.locator('.product-grid').scrollIntoViewIfNeeded();
+      await sleep(1100);
+      await shot(page,'mobile-category-products');
+    }
     let prod=await page.locator('a.product-card').first().getAttribute('href');
     if(!prod)throw Error('No product links for visual audit');
     await visit(page,prod);
     await metrics(page,'product',width);
     await shot(page,(width===390?'mobile':'desktop')+'-product');
     await full(page,(width===390?'mobile':'desktop')+'-product');
+    if(width===390) {
+      await page.locator('.pdp-price').scrollIntoViewIfNeeded();
+      await sleep(450);
+      await shot(page,'mobile-product-price-buy');
+    }
     await visit(page,'/cart');
     await metrics(page,'cart',width);
     await shot(page,(width===390?'mobile':'desktop')+'-cart',false);
