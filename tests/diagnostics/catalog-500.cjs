@@ -2,7 +2,7 @@
 const fs=require('node:fs');
 const origin=process.env.SITE_URL || 'https://firmashop.com.ua';
 const path='/catalog/kontrolno-vymiryuvalnyy-instrument';
-const targets=['/', '/catalog', path, path, path,'/search?q='+encodeURIComponent('штангенциркуль 150'),path];
+const targets=['/', '/catalog', path, path, path, path + '?dbg=1', path + '?dbg=1','/search?q='+encodeURIComponent('штангенциркуль 150'),path];
 const report=[];
 async function probe(url,n) {
   const start=Date.now();
