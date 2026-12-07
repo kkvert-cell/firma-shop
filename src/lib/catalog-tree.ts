@@ -92,7 +92,12 @@ export function getCatalogTree(run: Run): Promise<TreeNode[]> {
   if (context) {
     if (context.treeLoading?.revision !== revision) {
       // One Promise per *invocation*, not per Worker isolate.
-      context.treeLoading = { revision, promise: readTree(run) };
+      const pending = readTree(run);
+      context.treeLoading = { revision, promise: pending };
+      // A transient failure must not poison the rest of this invocation.
+      void pending.then(undefined, () => {
+        if (context.treeLoading?.promise === pending) context.treeLoading = undefined;
+      });
     }
     return context.treeLoading.promise as Promise<TreeNode[]>;
   }

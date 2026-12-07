@@ -84,3 +84,15 @@ test('invalidate while reading prevents old response overwriting shared TTL cach
  await getCatalogTree(later.run);
  assert.equal(later.state.queries,0,'stale pending read must not replace fresh global TTL cache');
 });
+
+test('failed request-local tree promise is discarded for retry in same request',async()=>{
+ invalidateCatalogTree();
+ const bad=fakeSql({fail:true});
+ const good=fakeSql();
+ await requestDbScope.run({}, async()=>{
+  await assert.rejects(getCatalogTree(bad.run),/simulated database failure/);
+  const result=await getCatalogTree(good.run);
+  assert.equal(result.length,1);
+  assert.equal(good.state.queries,3);
+ });
+});
