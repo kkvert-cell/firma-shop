@@ -6,6 +6,7 @@ import { cache } from "react";
 import { healRun } from "./schema-heal";
 import { OLD_PRICE_SQL, SALE_ACTIVE, SALE_UNTIL_SQL } from "./sales";
 import { getSql } from "./db";
+import { searchPredicates } from "./search-match";
 import { findNode, flattenTree, getCatalogTree } from "./catalog-tree";
 
 export type Row = Record<string, unknown>;
@@ -164,8 +165,6 @@ export async function getTopCategoriesWithChildren(run: Run) {
 
 export type Scope = { type: "category"; categoryId: string } | { type: "search"; tokens: string[] } | { type: "collection"; kind: CollectionKind };
 
-const escapeLike = (s: string) => s.replace(/[\\%_]/g, "\\$&");
-
 function baseWhere(scope: Scope, params: unknown[]): { cte: string; where: string[]; join: string } {
   if (scope.type === "collection") {
     // Підбірка (акції, хіти, новинки): ті самі умови, що й на головній
@@ -184,11 +183,7 @@ function baseWhere(scope: Scope, params: unknown[]): { cte: string; where: strin
       where: [`p."categoryId" IN (SELECT id FROM tree)`, `p."isHidden" = false`],
     };
   }
-  const where = [`p."isHidden" = false`, ...scope.tokens.map((t) => {
-    params.push(`%${escapeLike(t)}%`);
-    const n = params.length;
-    return `(p.name ILIKE $${n} OR p."vendorCode" ILIKE $${n} OR p.sku ILIKE $${n})`;
-  })];
+  const where = [`p."isHidden" = false`, searchPredicates(scope.tokens, params).product];
   return { cte: "", where, join: "" };
 }
 
