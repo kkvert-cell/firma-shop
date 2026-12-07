@@ -18,7 +18,10 @@ import { dbHealth } from "./db-health";
 
 export type CacheStore = { match(req: Request): Promise<Response | undefined>; put(req: Request, res: Response): Promise<void> };
 export type WaitUntil = { waitUntil(p: Promise<unknown>): void };
-export type PageCacheOptions = { cache: CacheStore; enabled: boolean; now?: () => number };
+// version — идентификатор текущей сборки сайта (BUILD_ID). Он входит в ключ кэша: после каждого деплоя (и отката) старые копии страниц
+// не читаются, потому что в их HTML вшиты адреса CSS/JS именно прежней сборки (/_next/static/...<хеш>.css), которых в новой сборке уже нет (404).
+// Пустая строка — как раньше, без привязки к сборке.
+export type PageCacheOptions = { cache: CacheStore; enabled: boolean; now?: () => number; version?: string };
 
 export const STALE_MAX_MS = 24 * 3600_000; // сколько хранить копию «на случай сбоя»
 export const RETRY_AFTER_SEC = 120; // через сколько секунд роботу предлагаем зайти снова
@@ -109,7 +112,8 @@ export async function withPageCache(req: Request, origin: () => Promise<Response
   const head = req.method === "HEAD";
   const now = opts.now ?? Date.now;
   // Ключ нужен, только если кэш включён и адрес можно кэшировать; иначе работаем «без кэша, но с защитой»
-  const key = opts.enabled ? cacheKey(url) : null;
+  const baseKey = opts.enabled ? cacheKey(url) : null;
+  const key = baseKey && opts.version ? `${baseKey}${baseKey.includes("?") ? "&" : "?"}__build=${encodeURIComponent(opts.version)}` : baseKey;
   const keyReq = key ? new Request(key, { method: "GET" }) : null;
 
   let hit: Response | undefined;
