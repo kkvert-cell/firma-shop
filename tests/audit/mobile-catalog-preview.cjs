@@ -24,6 +24,9 @@ async function inspect(browser,width) {
  const page=await context.newPage();
  try {
   await open(page);
+  // Wait for Next.js hydration to finish before manipulating its DOM for this preview.
+  await page.waitForLoadState('networkidle',{timeout:10000}).catch(()=>{});
+  await page.waitForTimeout(850);
   await page.addStyleTag({content:candidateCSS});
   await page.evaluate(()=>{
     const old=document.querySelector('nav.sub-tiles');
@@ -70,6 +73,7 @@ async function inspect(browser,width) {
     });
   }
   const initial=await metrics();
+  if(initial.links<20) throw Error('Incomplete subcategory DOM during preview: '+JSON.stringify(initial));
   if(width<=760) {
    if(initial.visibleLinks!==Math.min(initial.links,6))throw Error('Mobile hidden count mismatch '+JSON.stringify(initial));
    if(initial.documentW>width)throw Error('Overflow '+JSON.stringify(initial));
