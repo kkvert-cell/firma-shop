@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'tests/diagnostics/catalog-500.cjs'
+      - 'tests/diagnostics/tree-fanout.mjs'
       - '.github/workflows/catalog-500-diagnostics.yml'
   workflow_dispatch:
 permissions:
@@ -11,12 +12,14 @@ permissions:
 jobs:
   probe:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: '22'
+      - name: Demonstrate cold tree query fanout without a database
+        run: node --experimental-strip-types tests/diagnostics/tree-fanout.mjs
       - name: Low-rate HTTP diagnostics (no writes)
         run: node tests/diagnostics/catalog-500.cjs
       - name: Save response metadata
