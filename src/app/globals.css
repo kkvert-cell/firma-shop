@@ -904,3 +904,36 @@ h1, h2, h3 { text-wrap: balance; }
 .account-nav { display: flex; flex-wrap: wrap; gap: var(--space-2, 8px); margin: var(--space-3, 12px) 0 var(--space-4, 16px); }
 .wish-btn { width: 100%; margin-top: var(--space-2, 8px); }
 .wish-btn[aria-pressed="true"] { border-color: var(--color-accent); }
+
+/* Mobile category refinement. All rules scoped to category pages only. */
+.category-subnav .sub-tiles { margin-bottom: 0; }
+.category-subnav-toggle { display: none; }
+@media (max-width: 760px) {
+  .category-subnav .sub-tiles {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    margin-top: var(--space-3);
+  }
+  .category-subnav .sub-tile { min-width: 0; min-height: 56px; padding: 8px 12px; }
+  .category-subnav .sub-tile-name { overflow-wrap: normal; word-break: normal; hyphens: auto; }
+  .category-subnav:not(.is-expanded) .sub-tile:nth-child(n + 7) { display: none; }
+  .category-subnav-toggle {
+    display: block; min-height: 44px; width: 100%; margin: 10px 0 var(--space-3);
+    padding: 10px 14px; border: 1px solid var(--color-border); border-radius: 10px;
+    background: var(--color-bg-raised); color: var(--color-accent);
+    font-weight: 700; text-align: center;
+  }
+  .category-subnav-toggle:hover, .category-subnav-toggle:focus-visible { border-color: var(--color-accent); }
+  /* Fix intrinsic min-content expansion that previously caused 400px document on 390px phone. */
+  .catalog-layout { grid-template-columns: minmax(0, 1fr); }
+  .catalog-layout > aside, .catalog-layout > section { min-width: 0; }
+  .catalog-layout .product-grid {
+    width: 100%; max-width: 100%; min-width: 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .catalog-layout .product-card { min-width: 0; }
+  .catalog-layout .product-card-title { overflow-wrap: anywhere; }
+}
+@media (max-width: 350px) {
+  .catalog-layout .product-grid { grid-template-columns: minmax(0, 1fr); }
+}

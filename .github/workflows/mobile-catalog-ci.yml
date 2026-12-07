@@ -1,0 +1,27 @@
+name: Mobile catalog layout checks
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/components/SubcategoryTiles.tsx'
+      - 'src/app/catalog/**'
+      - 'src/app/globals.css'
+      - '.github/workflows/mobile-catalog-ci.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Typecheck
+        run: npx tsc --noEmit
+      - name: Build for Cloudflare
+        run: npm run build:worker
