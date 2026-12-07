@@ -3,7 +3,7 @@ const { chromium } = require('playwright');
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
 const site = (process.env.SITE_URL || 'https://firmashop.com.ua').replace(/\/$/, '');
-const samples = ['штанген', 'мультиметр', 'aneng', '150', 'викрутка', 'отвертка'];
+const samples = ['штанген', 'штангенциркуль 150', 'мультиметр', 'мултиметр', 'aneng', 'аненг', '150', 'викрутка', 'отвертка', 'шуруповерт'];
 const report = { timestamp: new Date().toISOString(), site, pages: [], suggestions: [], interactions: [], issues: [], diagnostics: [] };
 fs.mkdirSync('test-results', {recursive:true});
 const issue = (kind, message, data = {}) => { const d = {kind,message,...data}; report.issues.push(d); console.log('ISSUE ' + JSON.stringify(d)); };
