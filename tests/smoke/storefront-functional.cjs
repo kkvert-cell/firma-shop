@@ -51,7 +51,8 @@ async function check(width, browser) {
     assert(await page.locator('.cat-menu-groups > li').count() > 0, 'Catalog menu has no groups');
     const expandable = page.locator('.cat-menu-groups > li:has(.cat-menu-chev)').first();
     assert(await expandable.count() > 0, 'Catalog menu has no expandable subgroup');
-    await expandable.locator('.cat-menu-chev').click();
+    if (width >= 800) await expandable.locator('.cat-menu-group').hover();
+    else await expandable.locator('.cat-menu-chev').click();
     await expandable.locator('.cat-menu-kids a').first().waitFor({ state: 'attached', timeout: 10000 });
     assert(await page.locator('#cat-menu-panel .cat-menu-tiles a').count() > 0, 'Catalog menu subgroup tiles are empty');
     await page.keyboard.press('Escape');
