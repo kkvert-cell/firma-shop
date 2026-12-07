@@ -1,0 +1,25 @@
+name: Mobile product page checks
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/app/product/**'
+      - 'src/app/globals.css'
+      - 'tests/audit/mobile-product-preview.cjs'
+      - '.github/workflows/mobile-product-ci.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm run build:worker
