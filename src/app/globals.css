@@ -904,3 +904,61 @@ h1, h2, h3 { text-wrap: balance; }
 .account-nav { display: flex; flex-wrap: wrap; gap: var(--space-2, 8px); margin: var(--space-3, 12px) 0 var(--space-4, 16px); }
 .wish-btn { width: 100%; margin-top: var(--space-2, 8px); }
 .wish-btn[aria-pressed="true"] { border-color: var(--color-accent); }
+
+/* Product purchase-first layout on narrow screens. Desktop stays two-column. */
+.pdp-breadcrumbs-short { display: none; }
+@media (max-width: 760px) {
+  .pdp-breadcrumbs-full { display: none; }
+  .pdp-breadcrumbs-short {
+    display: flex; align-items: center; flex-wrap: nowrap; min-width: 0;
+    white-space: nowrap; overflow: hidden;
+  }
+  .pdp-breadcrumbs-short .sep { flex: none; }
+  .pdp-breadcrumbs-parent {
+    min-width: 0; max-width: 100%; overflow: hidden;
+    text-overflow: ellipsis; white-space: nowrap;
+  }
+  /* Exactly one real price and purchase button; nothing is duplicated. */
+  .pdp.pdp-compact-mobile {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "summary" "purchase" "gallery" "benefits";
+    gap: 12px; min-width: 0; margin-top: 8px;
+  }
+  .pdp-compact-mobile .pdp-info,
+  .pdp-compact-mobile .pdp-buy-box { display: contents; }
+  .pdp-compact-mobile .pdp-summary { grid-area: summary; min-width: 0; }
+  .pdp-compact-mobile .pdp-summary .page-title {
+    margin: 0 0 6px; font-size: clamp(1.25rem, 5vw, 1.6rem);
+    line-height: 1.28; text-wrap: pretty; overflow-wrap: break-word;
+  }
+  .pdp-compact-mobile .pdp-meta { gap: 12px; }
+  .pdp-compact-mobile .pdp-price { margin: 9px 0 5px; }
+  .pdp-compact-mobile .pdp-price-main { font-size: clamp(1.65rem, 6vw, 2rem); }
+  .pdp-compact-mobile .pdp-summary > .stock-in,
+  .pdp-compact-mobile .pdp-summary > .stock-out { margin: 6px 0 0; }
+  .pdp-compact-mobile .pdp-buy-controls {
+    grid-area: purchase; min-width: 0; padding: 10px 12px;
+    border: 1px solid var(--color-border); border-radius: 14px;
+    background: var(--color-bg-raised);
+  }
+  .pdp-compact-mobile .pdp-buy-controls .add-btn { min-height: 46px; }
+  .pdp-compact-mobile .pdp-buy-controls > p {
+    margin: 8px 0 0; font-size: var(--text-sm);
+  }
+  .pdp-compact-mobile .pdp-gallery-column { grid-area: gallery; min-width: 0; }
+  .pdp-compact-mobile .gallery-main { width: 100%; aspect-ratio: auto; height: clamp(215px, 75vw, 340px); }
+  .pdp-compact-mobile .gallery-thumbs {
+    display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto;
+    overscroll-behavior-inline: contain; scrollbar-width: thin;
+    padding: 2px 0 8px; margin-top: 8px;
+  }
+  .pdp-compact-mobile .gallery-thumbs button {
+    flex: 0 0 58px; width: 58px; height: 58px;
+  }
+  .pdp-compact-mobile .pdp-benefits {
+    grid-area: benefits; min-width: 0; margin: 0; padding: 14px;
+    border: 1px solid var(--color-border); border-radius: 14px;
+    background: var(--color-bg-raised);
+  }
+}
