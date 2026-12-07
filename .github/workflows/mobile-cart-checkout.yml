@@ -27,3 +27,24 @@ jobs:
       - run: npm ci
       - run: npx tsc --noEmit
       - run: npm run build:worker
+  responsive-preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Install browser
+        run: |
+          npm install --no-save --package-lock=false playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Read-only cart and checkout visual preview
+        run: node tests/audit/mobile-cart-checkout.cjs
+      - name: Save screenshots and layout metrics
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: mobile-cart-checkout-preview
+          path: test-results/cart-checkout/
+          if-no-files-found: ignore
