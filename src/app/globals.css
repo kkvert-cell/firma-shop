@@ -2170,6 +2170,28 @@ h1, h2, h3 { text-wrap: balance; }
   .product-detail-page .gallery-lightbox-close { min-width: 44px; min-height: 44px; }
 }
 
+/* Readable product descriptions and a visible zoom hint on touch devices.
+   The global rich-text rule uses justification; on narrow PDPs it stretches
+   words unevenly, especially in technical specification lists. */
+@media (max-width: 760px) {
+  .product-detail-page .pdp-description .rt p,
+  .product-detail-page .pdp-description .rt li {
+    text-align: left;
+    text-justify: auto;
+    overflow-wrap: break-word;
+    line-height: 1.62;
+  }
+  .product-detail-page .gallery-expand {
+    display: block;
+    top: 9px;
+    right: 9px;
+    bottom: auto;
+    padding: 6px 8px;
+    font-size: .7rem;
+    pointer-events: none;
+  }
+}
+
 /* Integration resolution: mobile PR #13 + desktop product PR #17.
    Preserve ONE price, stock indicator and AddToCart button at all widths. */
 @media (min-width: 1024px) {
