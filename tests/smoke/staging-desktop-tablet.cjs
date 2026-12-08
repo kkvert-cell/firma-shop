@@ -16,7 +16,7 @@ function assertRectInside(rect, width, label) {
 async function visit(page, path) {
   const res = await page.goto(BASE + path, {waitUntil: "domcontentloaded", timeout: 40000});
   assert.equal(res?.status(), 200, path + " must return HTTP 200");
-  await page.waitForLoadState("networkidle", {timeout: 14000}).catch(() => {});
+  await page.waitForLoadState("networkidle", {timeout: 2500}).catch(() => {});
   await page.evaluate(() => document.fonts && document.fonts.ready).catch(() => {});
   await page.waitForFunction(() => {
     const head = document.querySelector(".site-header");
@@ -39,6 +39,14 @@ async function imagesReady(page) {
       img.addEventListener("error", resolve, {once:true});
       setTimeout(resolve, 12000);
     })));
+    // Full-page screenshots may otherwise leave lazy/offscreen images visually
+    // blank even after naturalWidth > 0. Force them into the viewport and paint.
+    const step = Math.max(200, Math.floor(window.innerHeight * .85));
+    for (let y = 0; y < document.documentElement.scrollHeight; y += step) {
+      window.scrollTo(0, y);
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    }
+    window.scrollTo(0, 0);
     await new Promise(resolve => setTimeout(resolve, 400));
     return {
       total: elements.length,
@@ -188,10 +196,10 @@ async function desktopTabletAudit(browser, width) {
   try {
     // Full visual screenshots at three key sizes, boundary checks at both
     // desktop breakpoints; all data belongs to the isolated staging database.
-    for(const width of [768,1024,1280,1440]) await desktopTabletAudit(browser,width);
+    for(const width of [768,1024,1280,1440,1920]) await desktopTabletAudit(browser,width);
   } finally {await browser.close();}
   console.log("DESKTOP_TABLET_PASS "+JSON.stringify({scenarios:result.scenarios.length,
-    widths:[768,1024,1280,1440],errors:result.errors}));
+    widths:[768,1024,1280,1440,1920],errors:result.errors}));
 })().catch(e=>{
   result.errors.push(e.stack||String(e));
   console.error("DESKTOP_TABLET_FAILED "+(e.stack||String(e)));
