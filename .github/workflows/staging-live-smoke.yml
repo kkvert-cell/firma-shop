@@ -27,12 +27,32 @@ jobs:
         run: node tests/smoke/staging-live.cjs
       - name: Test staging menu, filters and local cart (NO orders)
         run: node tests/smoke/staging-interactions.cjs
-      - name: Test desktop and tablet design, filter sort, product gallery and checkout UI (NO orders)
-        run: node tests/smoke/staging-desktop-tablet.cjs
       - name: Save read-only Preview report and screenshots
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: staging-live-verification
           path: test-results/staging-live/
+          if-no-files-found: ignore
+
+  desktop-tablet:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Install Playwright Chromium
+        run: |
+          npm install --no-save --package-lock=false playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Test responsive desktop/tablet storefront (NO real orders)
+        run: node tests/smoke/staging-desktop-tablet.cjs
+      - name: Upload desktop/tablet screenshots and geometry report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: staging-desktop-tablet-visual-check
+          path: test-results/staging-live/desktop-tablet/
           if-no-files-found: ignore
