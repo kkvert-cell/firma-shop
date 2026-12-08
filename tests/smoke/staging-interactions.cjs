@@ -138,6 +138,14 @@ async function auditFiltersAndCart(browser) {
     await page.keyboard.press("Escape");
     await page.locator(".gallery-lightbox[open]").waitFor({state:"hidden",timeout:7000});
     record("mobile-gallery",{images,initialCounter,nextCounter,zoomBefore,zoomAfter});
+    await page.setViewportSize({width:320,height:760});
+    await page.waitForTimeout(250);
+    const narrowProduct=await docWidth(page);
+    assert(narrowProduct.document<=narrowProduct.viewport,"320px product page overflows "+JSON.stringify(narrowProduct));
+    assert(await page.locator(".gallery-expand").isVisible(),"Mobile gallery zoom hint is missing");
+    await page.screenshot({path:OUT+"/small-phone-product-320.png",animations:"disabled"});
+    record("product-small-phone",{width:320,dimensions:narrowProduct,zoomHint:true});
+    await page.setViewportSize({width:390,height:850});
     const add=page.getByRole("button",{name:"Додати в кошик"});
     assert(await add.isVisible(),"Add to cart not visible in product page");
     await add.click();
@@ -179,6 +187,14 @@ async function auditFiltersAndCart(browser) {
     assert(checkoutDim.document<=checkoutDim.viewport,"Mobile checkout overflow "+JSON.stringify(checkoutDim));
     await page.screenshot({path:OUT+"/mobile-checkout-readonly.png",animations:"disabled"});
     record("mobile-checkout-readonly",{summaryExpanded:true,carrier:"UKRPOSHTA",dims:checkoutDim,orderSubmitted:false});
+    await page.setViewportSize({width:320,height:760});
+    await page.waitForTimeout(250);
+    const narrowCheckout=await docWidth(page);
+    assert(narrowCheckout.document<=narrowCheckout.viewport,"320px checkout overflows "+JSON.stringify(narrowCheckout));
+    assert(await confirm.isVisible(),"Confirmation button is missing at 320px");
+    await page.screenshot({path:OUT+"/small-phone-checkout-320.png",animations:"disabled"});
+    record("checkout-small-phone",{width:320,dims:narrowCheckout,orderSubmitted:false});
+    await page.setViewportSize({width:390,height:850});
 
     // Return to cart and delete only browser-local state.
     await goto(page,"/cart");
@@ -191,6 +207,7 @@ async function auditFiltersAndCart(browser) {
 (async()=>{
   const browser=await chromium.launch({headless:true});
   try{
+    await auditMenu(browser,320);
     await auditMenu(browser,390);
     await auditMenu(browser,768);
     await auditMenu(browser,1440);
