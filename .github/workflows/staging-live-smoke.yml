@@ -1,0 +1,32 @@
+name: Live staging Preview smoke (no production deploy)
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'tests/smoke/staging-live.cjs'
+      - '.github/workflows/staging-live-smoke.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  staging-live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Install Playwright Chromium
+        run: |
+          npm install --no-save --package-lock=false playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Test external staging Preview (READ ONLY)
+        run: node tests/smoke/staging-live.cjs
+      - name: Save read-only Preview report and screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: staging-live-verification
+          path: test-results/staging-live/
+          if-no-files-found: ignore
