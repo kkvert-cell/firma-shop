@@ -35,7 +35,8 @@
   color: var(--color-link);
   background: var(--color-tint);
 }
-.site-header .cat-menu .cat-menu-thumb-photo {
+.site-header .cat-menu .cat-menu-kid-img img.cat-menu-thumb-photo,
+.site-header .cat-menu .cat-menu-tile-img img.cat-menu-thumb-photo {
   position: absolute;
   inset: 0;
   width: 100%;
