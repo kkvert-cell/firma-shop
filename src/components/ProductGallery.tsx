@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { thumb } from "@/lib/image";
 import SmartImage from "./SmartImage";
 
@@ -10,6 +10,20 @@ export default function ProductGallery({ images, name }: { images: string[]; nam
   const dialogRef = useRef<HTMLDialogElement>(null);
   const i = Math.min(selected, Math.max(0, images.length - 1));
   const count = images.length;
+
+  // The native dialog handles Escape; arrow keys navigate photographs
+  // without requiring the shopper to click tiny thumbnail controls.
+  useEffect(() => {
+    if (!zoomOpen || count < 2) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      event.preventDefault();
+      const offset = event.key === "ArrowRight" ? 1 : -1;
+      setSelected((current) => (current + offset + count) % count);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [zoomOpen, count]);
 
   const move = (direction: number) => {
     setSelected((current) => (current + direction + images.length) % images.length);
