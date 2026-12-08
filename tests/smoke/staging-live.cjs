@@ -178,8 +178,18 @@ async function request(path, options={}) {
         assert(productTitle && productTitle.length > 10, "Seeded product title missing");
         assert(galleryMain > 0, "Product gallery main image is missing");
         assert(!productErrors.length, "JS errors on product pages: "+productErrors.join("; "));
-        const horizontal=await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
-        if(horizontal) report.warnings.push("Product layout horizontal overflow at "+width);
+        const geometry=await page.evaluate(() => {
+          const viewport=window.innerWidth, documentWidth=document.documentElement.scrollWidth;
+          const offenders=[...document.body.querySelectorAll("*")].map(el => {
+            const rect=el.getBoundingClientRect();
+            return { tag:el.tagName.toLowerCase(), className:typeof el.className==="string"?el.className.slice(0,90):"",
+              right:Math.round(rect.right), left:Math.round(rect.left), width:Math.round(rect.width) };
+          }).filter(r=>r.right>viewport+1 && r.width>0).slice(0,12);
+          return {viewport,documentWidth,offenders};
+        });
+        report.screenshots[report.screenshots.length-1].layoutGeometry=geometry;
+        if(geometry.documentWidth>geometry.viewport+1)
+          report.warnings.push("Product layout overflow: "+JSON.stringify(geometry));
       } finally { await context.close(); }
     }
   } finally { await browser.close(); }
