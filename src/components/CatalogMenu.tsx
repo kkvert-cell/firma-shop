@@ -14,7 +14,13 @@ export type MenuGroup = { id: string; name: string; slug: string; n: number; ima
 
 // Мініатюра підгрупи: фото товару цієї підгрупи (лінива загрузка), а якщо фото немає — значок за назвою
 function Thumb({ c, size }: { c: MenuChild; size: number }) {
-  return c.image ? <SmartImage src={thumb(c.image, 120)} fallback={c.image} alt="" loading="lazy" /> : <MenuIcon name={c.name} size={size} />;
+  return (
+    <span className="cat-menu-thumb-content">
+      {/* Show an immediate icon while the CDN photo loads or if both URLs fail. */}
+      <MenuIcon name={c.name} size={size} />
+      {c.image && <SmartImage src={thumb(c.image, 120)} fallback={c.image} alt="" loading="eager" className="cat-menu-thumb-photo" />}
+    </span>
+  );
 }
 
 const goods = (n: number) => `${n} ${plural(n, ["товар", "товари", "товарів"])}`;
