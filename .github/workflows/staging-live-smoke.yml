@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'tests/smoke/staging-live.cjs'
+      - 'tests/smoke/staging-interactions.cjs'
       - '.github/workflows/staging-live-smoke.yml'
   workflow_dispatch:
 permissions:
@@ -23,6 +24,8 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Test external staging Preview (READ ONLY)
         run: node tests/smoke/staging-live.cjs
+      - name: Test staging menu, filters and local cart (NO orders)
+        run: node tests/smoke/staging-interactions.cjs
       - name: Save read-only Preview report and screenshots
         if: always()
         uses: actions/upload-artifact@v7
