@@ -26,6 +26,23 @@ non-personal demo/catalog records** (categories, products, product images,
 brands, attributes). Never copy `Order`, `User`, `Customer`,
 `CustomerAddress`, `Payment`, `Admin`, tokens, passwords, or personal data.
 
+### Demo homepage collections in an isolated staging sample
+
+The public Merchant feed contains product prices/categories/images, but **does not contain** the `homeFlags` used by the homepage for Hits and New Arrivals, nor real sales stats. A newly imported snapshot gets products of almost identical `createdAt`, so the deliberate first-import exclusion for new arrivals also applies. Consequently the homepage correctly hides empty collections and shows the available-products fallback.
+
+**To test those UI sections** (not to claim real sales or real arrival dates), run
+[`sql/staging-demo-home-collections.sql`](../sql/staging-demo-home-collections.sql)
+manually **ONLY in `firmashop-staging`**, after the imported catalog and the
+`staging_seed_confirmed = firmashop-staging` marker. It changes only the
+`homeFlags` field on a small sample of public in-stock seeded products; it
+does not copy any production data or create orders. Expected verification:
+`demo_hits >= 4` and `demo_new >= 4`. The script is repeatable and
+refuses to run without the marker. Never apply it in production.
+
+Once applied, reload the Preview homepage and `/collection/hits` and
+`/collection/new`; no worker redeploy is necessary because the homepage
+is dynamic. This is staging data repair, not a production design change.
+
 ## 2. Create a staging Cloudflare Hyperdrive
 
 Cloudflare Dashboard → **Hyperdrive** → **Create Configuration**.
