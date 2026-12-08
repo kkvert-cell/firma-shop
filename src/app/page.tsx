@@ -59,7 +59,7 @@ export default async function HomePage() {
           <p className="eyebrow">Вимірювальний та ручний інструмент</p>
           <h1 className="heading">Знайдіть потрібний інструмент за секунди</h1>
           <p className="hero-lead">Понад 1000 товарів: вимірювальний та ручний інструмент, електроніка, аксесуари.</p>
-          <SearchBox className="search-bar" placeholder="Наприклад: штангенциркуль 150 мм" />
+          <SearchBox className="search-bar" placeholder="Назва або артикул" />
           <div className="hero-actions">
             <Link href="/catalog" className="btn-light">Каталог</Link>
             {collections && collections.sale.length > 0 && <Link href="/collection/sale" className="btn-ghost">{bf ? "Чорна п'ятниця" : "Акції"}</Link>}
