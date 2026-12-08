@@ -25,9 +25,9 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Bundle server-rendering unit tests with TSX
-        run: ./node_modules/.bin/esbuild tests/unit/catalog-design.test.mjs --bundle --platform=node --format=esm --packages=external --outfile=.catalog-design-tests.mjs
+        run: ./node_modules/.bin/esbuild tests/unit/catalog-design.test.mjs --bundle --platform=node --format=cjs --packages=external --outfile=.catalog-design-tests.cjs
       - name: Unit test subcategories and product cards
-        run: node --test .catalog-design-tests.mjs
+        run: node --test .catalog-design-tests.cjs
       - name: TypeScript typecheck
         run: npx tsc --noEmit
       - name: Build optimized Cloudflare Worker
