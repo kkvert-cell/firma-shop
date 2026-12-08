@@ -8,7 +8,7 @@ import ProductCard from '../../src/components/ProductCard.tsx';
 const subs=Array.from({length:13},(_,i)=>({id:'c'+i,name:'Група '+i,slug:'group-'+i,n:i+1,image:null}));
 test('subcategory section keeps all 13 navigable links server-rendered, with desktop progressive reveal',()=>{
  const html=renderToStaticMarkup(React.createElement(CategorySubcategories,{subs}));
- assert.equal((html.match(/class="sub-tile/g)||[]).length,13);
+ assert.equal((html.match(/class="sub-tile(?: catalog-sub-extra)?"/g)||[]).length,13);
  assert.equal((html.match(/catalog-sub-extra/g)||[]).length,5);
  assert.match(html,/aria-expanded="false"/);
  assert.match(html,/Показати всі підкатегорії/);
