@@ -88,7 +88,7 @@ For requests with the runtime `FIRMA_PREVIEW=on` flag, `worker.ts`:
 
 This is a design/functional Preview, **not an order-taking site**.
 
-## 5. Acceptance checks
+**Preview rebuild trigger (2026-12-08):** staging Supabase and a separate staging Hyperdrive were created. After setting the build variable and Preview command in Cloudflare, this documentation update requests a fresh Preview build for PR #18. It must not publish to production.\n\n## 5. Acceptance checks
 
 - Browse the Preview homepage and real seeded categories/products.
 - Desktop and mobile 390, 768, 1024, 1440, 1920 px.
