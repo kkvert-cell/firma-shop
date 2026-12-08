@@ -24,6 +24,8 @@ jobs:
       - run: npm ci
       - name: Check merged TypeScript
         run: npx tsc --noEmit
+      - name: Validate staging Preview isolation (no deploy)
+        run: node tests/unit/preview-config.test.mjs
       - name: Compile merged Cloudflare Worker (no deploy)
         run: npm run build:worker
       - name: Validate deploy bundle (dry-run only)
