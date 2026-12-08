@@ -537,3 +537,19 @@ export async function getHomeCollections(run: Run, limit = 10): Promise<Record<C
   );
   return { sale: results[0] as ProductCardData[], hits: results[1] as ProductCardData[], new: results[2] as ProductCardData[] };
 }
+
+// Honest evergreen products when there are no active homepage collections.
+// Uses the same visibility/stock/price rules as real catalog browsing.
+export async function getAvailableShowcaseProducts(run: Run, limit = 8): Promise<ProductCardData[]> {
+  const safeLimit = Math.max(1, Math.min(12, Math.floor(limit)));
+  const rows = await run(
+    `SELECT ${CARD_COLS}
+       FROM "Product" p
+       WHERE ${SHOWABLE}
+         AND EXISTS (SELECT 1 FROM "ProductImage" im WHERE im."productId" = p.id)
+       ORDER BY p."updatedAt" DESC, p.id ASC
+       LIMIT $1`,
+    [safeLimit],
+  );
+  return rows as ProductCardData[];
+}

@@ -1,0 +1,54 @@
+name: Desktop homepage design verification
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/app/page.tsx'
+      - 'src/app/globals.css'
+      - 'src/lib/catalog.ts'
+      - 'tests/audit/desktop-home-preview.cjs'
+      - 'tests/unit/home-showcase.test.mjs'
+      - '.github/workflows/desktop-home-ci.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build-and-unit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Bundle DB-free product fallback unit tests
+        run: ./node_modules/.bin/esbuild tests/unit/home-showcase.test.mjs --bundle --platform=node --format=esm --packages=external --outfile=.home-showcase-tests.mjs
+      - name: Test honest product selection
+        run: node --test .home-showcase-tests.mjs
+      - name: TypeScript
+        run: npx tsc --noEmit
+      - name: Build Cloudflare Worker
+        run: npm run build:worker
+  read-only-visual-preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Install Chromium
+        run: |
+          npm install --no-save --package-lock=false playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Preview homepage design on current public HTML
+        run: node tests/audit/desktop-home-preview.cjs
+      - name: Save before and after screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: desktop-home-design-preview
+          path: test-results/desktop-home/
+          if-no-files-found: ignore
