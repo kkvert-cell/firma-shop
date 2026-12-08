@@ -159,9 +159,9 @@ async function request(path, options={}) {
           if(productHref) break;
         }
         assert(productHref, "No real product cards found in seeded category pages; inspect staging DB queries");
+        const categoryImages=await loadVisibleImages(page);
         report.screenshots.push({ type: "category", width, path: categoryHref,
           cardCount: await page.locator("a.product-card").count(), imageAudit: categoryImages, errors: errors.slice() });
-        const categoryImages=await loadVisibleImages(page);
         if(categoryImages.broken) report.warnings.push("Category broken images " + width + ": " + JSON.stringify(categoryImages.brokenUrls));
         await page.screenshot({ path: outdir + "/category-" + width + ".png", fullPage: true, animations: "disabled" });
         const prodResponse=await page.goto(BASE + productHref, { waitUntil: "domcontentloaded", timeout: 30000 });
