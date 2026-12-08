@@ -208,6 +208,53 @@ async function request(path, options={}) {
           report.warnings.push("Product layout overflow: "+JSON.stringify(geometry));
       } finally { await context.close(); }
     }
+
+    // Four real, public Firma SHOP products are present in BOTH production and
+    // the deliberately limited 72-product staging fixture. Audit their actual
+    // mobile/desktop PDP layouts without copying production DB rows or creating orders.
+    // GN703 and TSG-6020 are not in the small staging catalog: don't fake coverage.
+    const representativeProducts = [
+      { slug: "p1669135757-nabor-elektricheskij-payalnik", token: "908S", price: 1150 },
+      { slug: "p1678791348-komplekt-elektricheskij-payalnik", token: "SL103", price: 770 },
+      { slug: "p3278984860-payalnaya-nagrevalnaya-platforma", token: "HT-P1B", price: 3050 },
+      { slug: "p3280140406-portativnaya-payalnaya-stantsiya", token: "DWS-P2", price: 5950 },
+    ];
+    report.productionRepresentativeSamples = [];
+    for (const width of [390, 1440]) {
+      const context = await browser.newContext({ viewport: { width, height: 900 }, deviceScaleFactor: 1 });
+      try {
+        const page = await context.newPage();
+        const pageErrors = [];
+        page.on("pageerror", err => pageErrors.push(err.message));
+        for (const sample of representativeProducts) {
+          const url = "/product/" + sample.slug;
+          const resp = await page.goto(BASE + url, { waitUntil: "domcontentloaded", timeout: 30000 });
+          assert.equal(resp?.status(), 200, "Representative product HTTP 200: " + url);
+          const title = (await page.locator(".pdp-summary h1").first().textContent())?.trim() || "";
+          assert(title.toUpperCase().includes(sample.token.toUpperCase()),
+            "Representative product title differs for " + url + ": " + title);
+          const priceText = (await page.locator(".pdp-price-main").first().textContent())?.trim() || "";
+          assert.equal(Number(priceText.replace(/[^0-9]/g, "")), sample.price,
+            "Representative product price mismatch for " + url + ": " + priceText);
+          assert(await page.locator(".pdp-gallery .gallery-main img").count() > 0,
+            "Representative product main photo missing: " + url);
+          const imageAudit = await loadVisibleImages(page);
+          assert.equal(imageAudit.broken, 0, "Representative product has broken photos: " + url);
+          const geometry = await page.evaluate(() => ({
+            viewport: innerWidth, documentWidth: document.documentElement.scrollWidth,
+          }));
+          assert(geometry.documentWidth <= geometry.viewport + 1,
+            "Representative product overflow: " + url + " " + JSON.stringify(geometry));
+          assert.equal(pageErrors.length, 0, "Representative product JS errors: " + url);
+          const file = outdir + "/representative-" + width + "-" + sample.token.toLowerCase() + ".png";
+          await page.screenshot({ path: file, fullPage: true, animations: "disabled" });
+          report.productionRepresentativeSamples.push({
+            width, product: sample.token, url, price: sample.price, title,
+            imageAudit, geometry, file,
+          });
+        }
+      } finally { await context.close(); }
+    }
   } finally { await browser.close(); }
 
   fs.writeFileSync(outdir + "/report.json", JSON.stringify(report, null, 2));
