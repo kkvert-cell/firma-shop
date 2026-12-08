@@ -5,6 +5,7 @@ on:
     paths:
       - 'tests/smoke/staging-live.cjs'
       - 'tests/smoke/staging-interactions.cjs'
+      - 'tests/smoke/staging-desktop-tablet.cjs'
       - '.github/workflows/staging-live-smoke.yml'
   workflow_dispatch:
 permissions:
@@ -26,6 +27,8 @@ jobs:
         run: node tests/smoke/staging-live.cjs
       - name: Test staging menu, filters and local cart (NO orders)
         run: node tests/smoke/staging-interactions.cjs
+      - name: Test desktop and tablet design, filter sort, product gallery and checkout UI (NO orders)
+        run: node tests/smoke/staging-desktop-tablet.cjs
       - name: Save read-only Preview report and screenshots
         if: always()
         uses: actions/upload-artifact@v7
