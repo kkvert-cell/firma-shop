@@ -26,6 +26,8 @@ jobs:
         run: npx tsc --noEmit
       - name: Compile merged Cloudflare Worker (no deploy)
         run: npm run build:worker
+      - name: Validate deploy bundle (dry-run only)
+        run: npx wrangler deploy --dry-run --outdir test-results/wrangler-dry-run
       - name: Bundle actual React subcategory and gallery components
         run: |
           mkdir -p test-results/responsive-integration
