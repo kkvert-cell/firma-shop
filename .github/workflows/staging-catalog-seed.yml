@@ -1,0 +1,25 @@
+name: Export PUBLIC catalog to staging-only SQL (no database connections)
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/create-staging-catalog-seed.py'
+      - '.github/workflows/staging-catalog-seed.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  public-catalog-seed:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Generate seed from public production Merchant feed
+        run: python3 scripts/create-staging-catalog-seed.py
+      - name: Upload generated SQL and source summary
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: staging-public-catalog-sql
+          path: test-results/staging-catalog/
+          if-no-files-found: ignore
