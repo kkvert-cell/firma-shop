@@ -1,0 +1,54 @@
+name: Desktop product detail design verification
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/app/product/**'
+      - 'src/components/ProductGallery.tsx'
+      - 'src/app/globals.css'
+      - 'tests/audit/desktop-product-preview.cjs'
+      - 'tests/unit/product-design.test.mjs'
+      - '.github/workflows/desktop-product-ci.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build-and-unit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Bundle UI unit tests
+        run: ./node_modules/.bin/esbuild tests/unit/product-design.test.mjs --bundle --platform=node --format=cjs --packages=external --outfile=.product-design-tests.cjs
+      - name: Validate gallery and product page integrity
+        run: node --test .product-design-tests.cjs
+      - name: TypeScript
+        run: npx tsc --noEmit
+      - name: Build Cloudflare Worker
+        run: npm run build:worker
+  read-only-preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Install Chromium
+        run: |
+          npm install --no-save --package-lock=false playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Preview product page using public HTML and proposed CSS
+        run: node tests/audit/desktop-product-preview.cjs
+      - name: Save before/after screenshots and layout metrics
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: desktop-product-design-preview
+          path: test-results/desktop-product/
+          if-no-files-found: ignore
