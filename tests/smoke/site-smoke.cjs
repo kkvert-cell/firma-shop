@@ -38,6 +38,22 @@ fs.mkdirSync('test-results', { recursive: true });
       }
       await check('home', '/', async p => {
         assert(await p.locator('a[href*="/catalog"]').count() > 0, 'Catalog links missing');
+        // Observe PUBLIC production UI only: no private database/credentials and no writes.
+        // Production may legitimately have zero hits/new arrivals; this is a report, not an assertion.
+        const snapshot = await p.evaluate(() => ({
+          tabs: [...document.querySelectorAll('.hc-col')].map(col => ({
+            title: col.querySelector('.hc-col-head h2')?.textContent?.trim() || '',
+            cards: col.querySelectorAll('.hc-row').length,
+          })),
+          singleSections: [...document.querySelectorAll('.home-block')].filter(section =>
+            section.querySelector('.home-block-head h2')
+          ).map(section => ({
+            title: section.querySelector('.home-block-head h2')?.textContent?.trim() || '',
+            cards: section.querySelectorAll('.product-row .product-card').length,
+          })),
+          availableFallback: document.querySelectorAll('.home-featured .product-card').length,
+        }));
+        console.log('PRODUCTION_HOME_COLLECTIONS ' + JSON.stringify({ width, ...snapshot }));
       });
       await check('catalog', '/catalog');
       await check('cart', '/cart');
