@@ -34,12 +34,53 @@ function buildVersion(request: Request, env: Record<string, unknown>): Promise<s
   return p;
 }
 
+// Worker Previews use an isolated staging database and MUST NOT create real orders,
+// send notifications, sync with marketplaces, or expose admin/customer information.
+// FIRMA_PREVIEW comes only from Cloudflare preview vars (never from a request header).
+function previewAllowed(request: Request): boolean {
+  const path = new URL(request.url).pathname;
+  if (/^\/(admin|account|order)(\/|$)/.test(path)) return false;
+  if (path === "/google-shopping.xml" || path === "/sitemap.xml") return false;
+  if (path.startsWith("/api/")) {
+    if (request.method === "POST" && path === "/api/cart/check") return true; // SELECT-only
+    return (request.method === "GET" || request.method === "HEAD") && [
+      "/api/search/suggest", "/api/np/cities", "/api/np/warehouses", "/api/payment/methods",
+    ].includes(path);
+  }
+  return request.method === "GET" || request.method === "HEAD";
+}
+function previewHeaders(response: Response): Response {
+  const headers = new Headers(response.headers);
+  headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
+  headers.set("Cache-Control", "no-store");
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
+
 export default {
   // Кэш публичных страниц перед Next.js (см. src/lib/page-cache.ts); PAGE_CACHE=off отключает его
   async fetch(request: Request, env: Record<string, unknown>, ctx: { waitUntil(p: Promise<unknown>): void }) {
     (globalThis as unknown as { __FIRMA_ENV?: unknown }).__FIRMA_ENV = env; // привязки Cloudflare (Hyperdrive) для src/lib/db.ts
     // Редиректы (www → основной домен, старые ссылки Prom) выполняются до Next.js; база нужна только для старых ссылок Prom
     const path = new URL(request.url).pathname;
+    if (env.FIRMA_PREVIEW === "on") {
+      if (path === "/robots.txt") {
+        return new Response("User-agent: *\nDisallow: /\n", {
+          headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex, nofollow, noarchive" },
+        });
+      }
+      if (!previewAllowed(request)) {
+        return new Response("Недоступно у тестовій версії магазину", {
+          status: 403, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex, nofollow, noarchive" },
+        });
+      }
+      // Bypass legacy production redirects and never cache Preview HTML.
+      const previewCache = (globalThis as unknown as { caches?: { default?: Cache } }).caches?.default;
+      const result = previewCache
+        ? await withPageCache(request, () => handler.fetch(request, env, ctx), ctx, { cache: previewCache, enabled: false })
+        : await handler.fetch(request, env, ctx);
+      return previewHeaders(result);
+    }
+
     if (/^\/(?:(?:ua|ru)\/)?[pg]\d{5,}/.test(path)) for (const [k, v] of Object.entries(env)) if (typeof v === "string") process.env[k] = v;
     const moved = await legacyRedirect(request);
     if (moved) return moved;
