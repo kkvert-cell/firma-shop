@@ -2200,6 +2200,21 @@ h1, h2, h3 { text-wrap: balance; }
   }
 }
 
+/* Final tablet/desktop reading pass: long product-list bullets should not
+   develop huge spaces between technical terms when the text column is narrow. */
+.product-detail-page .pdp-description .rt li {
+  text-align: left;
+  text-justify: auto;
+  overflow-wrap: break-word;
+}
+@media (min-width: 761px) and (max-width: 1023px) {
+  .product-detail-page .pdp-summary .page-title {
+    font-size: clamp(1.45rem, 2.8vw, 1.8rem);
+    line-height: 1.24;
+    text-wrap: pretty;
+  }
+}
+
 /* Integration resolution: mobile PR #13 + desktop product PR #17.
    Preserve ONE price, stock indicator and AddToCart button at all widths. */
 @media (min-width: 1024px) {
