@@ -10,6 +10,28 @@ fs.mkdirSync(outdir, { recursive: true });
 const report = { base: BASE, timestamp: new Date().toISOString(), requests: [], screenshots: [], warnings: [] };
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
+const loadVisibleImages = async (page) => {
+  // Full-page screenshots don't force native lazy images to load. Audit them
+  // explicitly before capturing, distinguishing actual broken URLs from lazy placeholders.
+  return page.evaluate(async () => {
+    const images = [...document.querySelectorAll("img")];
+    for (const img of images) img.loading = "eager";
+    await Promise.all(images.map(img => new Promise(resolve => {
+      if (img.complete && img.naturalWidth > 0) return resolve();
+      const done = () => resolve();
+      img.addEventListener("load", done, { once: true });
+      img.addEventListener("error", done, { once: true });
+      setTimeout(done, 9000);
+    })));
+    // SmartImage may switch to its original URL after a failed resize URL.
+    await new Promise(resolve => setTimeout(resolve, 900));
+    const broken = images.filter(img => img.complete && img.naturalWidth === 0);
+    return { total: images.length, loaded: images.filter(img => img.naturalWidth > 0).length,
+      broken: broken.length, brokenUrls: broken.slice(0, 8).map(img => img.currentSrc || img.src) };
+  });
+};
+
+
 async function request(path, options={}) {
   const response = await fetch(BASE + path, { redirect: "manual", signal: AbortSignal.timeout(20000), ...options });
   const body = (await response.text()).slice(0, 5000);
@@ -66,6 +88,17 @@ async function request(path, options={}) {
         page.on("pageerror", error=>pageErrors.push(error.message));
         await page.goto(BASE + "/", { waitUntil: "domcontentloaded", timeout: 30000 });
         await page.waitForTimeout(1500);
+        const imageAudit = await loadVisibleImages(page);
+        const tabletPromos = width === 768 ? await page.locator(".home-main .promo-grid").evaluate(grid => {
+          const outer = grid.getBoundingClientRect();
+          const items = [...grid.querySelectorAll(".promo")].map(el => el.getBoundingClientRect());
+          return { count: items.length, remainingRightGap: items.length
+            ? Math.round(outer.right - Math.max(...items.map(r => r.right))) : null };
+        }) : null;
+        if (tabletPromos?.count === 2) {
+          assert(tabletPromos.remainingRightGap <= 8,
+            "Two promo cards must fill tablet row; gap=" + tabletPromos.remainingRightGap);
+        }
         const dimensions = await page.evaluate(() => ({
           title: document.title,
           width: document.documentElement.scrollWidth,
@@ -75,7 +108,8 @@ async function request(path, options={}) {
         }));
         const file = outdir + "/home-" + width + ".png";
         await page.screenshot({ path: file, fullPage: true, animations: "disabled" });
-        report.screenshots.push({ width, ...dimensions, file, pageErrors });
+        report.screenshots.push({ type: "home", width, ...dimensions, file, pageErrors, imageAudit, tabletPromos });
+        if(imageAudit.broken) report.warnings.push("Homepage broken images at " + width + ": " + JSON.stringify(imageAudit.brokenUrls));
         if (dimensions.width > width) report.warnings.push("Horizontal overflow on homepage: " + width);
         if (pageErrors.length) report.warnings.push("Client errors at " + width + ": " + pageErrors.join(" | "));
       } finally { await context.close(); }
@@ -93,9 +127,11 @@ async function request(path, options={}) {
         const groups = await page.locator(".group-card-main").count();
         const categoryLinks = await page.locator(".group-card-main").evaluateAll(nodes =>
           nodes.map(a => a.getAttribute("href")).filter(Boolean));
+        const catalogImages = await loadVisibleImages(page);
         await page.screenshot({ path: outdir + "/catalog-" + width + ".png", fullPage: true, animations: "disabled" });
+        if(catalogImages.broken) report.warnings.push("Catalog broken images " + width + ": " + JSON.stringify(catalogImages.brokenUrls));
         report.screenshots.push({ type: "catalog", width, groups, categoryLinks: categoryLinks.length,
-          status: catalogResponse?.status(), errors });
+          status: catalogResponse?.status(), imageAudit:catalogImages, errors });
         assert(groups >= 2, "Seeded catalog must show 2+ category groups; found " + groups + " at " + width);
         assert(!errors.length, "JS errors in catalog " + width + ": " + errors.join("; "));
 
@@ -124,16 +160,20 @@ async function request(path, options={}) {
         }
         assert(productHref, "No real product cards found in seeded category pages; inspect staging DB queries");
         report.screenshots.push({ type: "category", width, path: categoryHref,
-          cardCount: await page.locator("a.product-card").count(), errors: errors.slice() });
+          cardCount: await page.locator("a.product-card").count(), imageAudit: categoryImages, errors: errors.slice() });
+        const categoryImages=await loadVisibleImages(page);
+        if(categoryImages.broken) report.warnings.push("Category broken images " + width + ": " + JSON.stringify(categoryImages.brokenUrls));
         await page.screenshot({ path: outdir + "/category-" + width + ".png", fullPage: true, animations: "disabled" });
         const prodResponse=await page.goto(BASE + productHref, { waitUntil: "domcontentloaded", timeout: 30000 });
         const productTitle=await page.locator(".pdp-summary h1").first().textContent().catch(()=>null);
         const galleryImages=await page.locator(".pdp-gallery .gallery-thumbs img").count();
         const galleryMain=await page.locator(".pdp-gallery .gallery-main img").count();
         const productErrors=errors.slice();
+        const productImages=await loadVisibleImages(page);
+        if(productImages.broken) report.warnings.push("Product broken images " + width + ": " + JSON.stringify(productImages.brokenUrls));
         await page.screenshot({ path: outdir + "/product-" + width + ".png", fullPage: true, animations: "disabled" });
         report.screenshots.push({ type: "product", width, path: productHref, status: prodResponse?.status(),
-          productTitle, galleryImages, galleryMain, errors: productErrors });
+          productTitle, galleryImages, galleryMain, imageAudit:productImages, errors: productErrors });
         assert.equal(prodResponse?.status(),200,"Seeded product page must return 200");
         assert(productTitle && productTitle.length > 10, "Seeded product title missing");
         assert(galleryMain > 0, "Product gallery main image is missing");
