@@ -95,6 +95,22 @@ async function request(path, options={}) {
           return { count: items.length, remainingRightGap: items.length
             ? Math.round(outer.right - Math.max(...items.map(r => r.right))) : null };
         }) : null;
+        // The isolated staging catalog deliberately carries four demo hits and
+        // four demo new arrivals. Verify both actual UI sections render; checking
+        // HTTP 200 and images alone would not catch a missing homeFlags seed.
+        // Active sales stay hidden while there are no real sale promotions.
+        const homeCollections = await page.locator(".hc-col").evaluateAll(cols => cols.map(col => ({
+          title: col.querySelector(".hc-col-head h2")?.textContent?.trim() || "",
+          products: col.querySelectorAll(".hc-row").length,
+        })));
+        const hits = homeCollections.find(c => c.title === "Хіти продажів");
+        const newest = homeCollections.find(c => c.title === "Новинки");
+        assert(hits && hits.products === 4,
+          "Staging homepage must show 4 demo hits; found " + JSON.stringify(homeCollections));
+        assert(newest && newest.products === 4,
+          "Staging homepage must show 4 demo new arrivals; found " + JSON.stringify(homeCollections));
+        assert(!homeCollections.some(c => c.title === "Акції"),
+          "Homepage must hide empty sales collection; found " + JSON.stringify(homeCollections));
         if (tabletPromos?.count === 2) {
           assert(tabletPromos.remainingRightGap <= 8,
             "Two promo cards must fill tablet row; gap=" + tabletPromos.remainingRightGap);
@@ -108,7 +124,7 @@ async function request(path, options={}) {
         }));
         const file = outdir + "/home-" + width + ".png";
         await page.screenshot({ path: file, fullPage: true, animations: "disabled" });
-        report.screenshots.push({ type: "home", width, ...dimensions, file, pageErrors, imageAudit, tabletPromos });
+        report.screenshots.push({ type: "home", width, ...dimensions, file, pageErrors, imageAudit, tabletPromos, homeCollections });
         if(imageAudit.broken) report.warnings.push("Homepage broken images at " + width + ": " + JSON.stringify(imageAudit.brokenUrls));
         if (dimensions.width > width) report.warnings.push("Horizontal overflow on homepage: " + width);
         if (pageErrors.length) report.warnings.push("Client errors at " + width + ": " + pageErrors.join(" | "));
