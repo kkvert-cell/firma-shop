@@ -46,21 +46,25 @@ Cloudflare → Workers & Pages → `firma-shop` → Settings → **Builds**:
 - Production branch stays `main`, deploy command stays unchanged.
 - Enable **Preview Builds** for the design branch.
 - Build command stays `npm run build:worker`.
-- Preview command changes to:
-  `node scripts/prepare-preview.mjs && npx wrangler preview`
-- Add **Build variable** `STAGING_HYPERDRIVE_ID` with the staging
-  Hyperdrive ID (no DB connection password).
+- The **default** Preview command, `npx wrangler preview`, is sufficient.
+- `wrangler.json` in this design branch already contains **only Preview**
+  bindings under `previews.hyperdrive` (staging ID) and the runtime
+  `FIRMA_PREVIEW=on`, `DB_DRIVER=hyperdrive`, `SYNC_ENABLED=off`,
+  `PAGE_CACHE=off` variables.
+- A custom command, `node scripts/prepare-preview.mjs && npx wrangler preview`,
+  is also supported, but is **not required**. The script now reads the
+  committed staging ID when build variables are absent. If the optional
+  `STAGING_HYPERDRIVE_ID` build variable exists, it **must match**.
+- A Hyperdrive ID is not a database password, so keeping the staging ID in
+  the **Preview-only** Wrangler block is safe. Never commit the Supabase
+  connection string, database password, or any production API keys.
 
-The script updates `wrangler.json` **only inside Cloudflare's ephemeral
-build checkout**, adding `previews.hyperdrive` with the separate ID,
-`previews.vars.DB_DRIVER=hyperdrive`,
-`previews.vars.FIRMA_PREVIEW=on`,
-`previews.vars.PAGE_CACHE=off`, and
-`previews.vars.SYNC_ENABLED=off`. The repository's production settings
-are not edited.
-
-The script **refuses to run** with an absent/invalid ID or the production
-Hyperdrive ID. Do not bypass this check.
+**Observed Cloudflare failure:** the build log for commit `850fdbe` still
+used `npx wrangler preview`, with `Build variables: None`, then failed
+because `previews` was missing in its Wrangler checkout. The fix is to
+commit the `previews` block **to this branch**; no Cloudflare build-variable
+or custom Preview command is necessary. The production `hyperdrive` block
+has not changed.
 
 If Preview Base has any secrets, **do not import production secrets**.
 The staging Preview should have no production `DATABASE_URL`,
@@ -88,7 +92,7 @@ For requests with the runtime `FIRMA_PREVIEW=on` flag, `worker.ts`:
 
 This is a design/functional Preview, **not an order-taking site**.
 
-**Preview rebuild trigger (2026-12-08):** staging Supabase and a separate staging Hyperdrive were created. After setting the build variable and Preview command in Cloudflare, this documentation update requests a fresh Preview build for PR #18. It must not publish to production.\n\n## 5. Acceptance checks
+## 5. Acceptance checks
 
 - Browse the Preview homepage and real seeded categories/products.
 - Desktop and mobile 390, 768, 1024, 1440, 1920 px.
