@@ -128,7 +128,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
             <ul className="benefits">
               <li><Icon name="truck" /><span><b>Доставка по Україні</b><Link href="/info/delivery-and-payment">Нова пошта або Укрпошта →</Link></span></li>
               <li><Icon name="card" /><span><b>Оплата</b><Link href="/info/delivery-and-payment">При отриманні або за реквізитами →</Link></span></li>
-              <li><Icon name="return" /><span><b>Повернення та обмін</b><Link href="/info/returns-and-exchanges">Умови повернення →</Link></span></li>
+              <li><Icon name="return" /><span><b>Повернення та обмін</b><Link href="/info/returns">Умови повернення →</Link></span></li>
               <li><Icon name="phone" /><span><b>Консультація</b><a href={`tel:${SHOP_PHONE}`} className="data">{SHOP_PHONE_TEXT}</a></span></li>
             </ul>
           </div>
