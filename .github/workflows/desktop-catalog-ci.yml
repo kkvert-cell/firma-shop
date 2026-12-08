@@ -1,0 +1,55 @@
+name: Desktop catalog design verification
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/app/catalog/**'
+      - 'src/components/ProductCard.tsx'
+      - 'src/components/CategorySubcategories.tsx'
+      - 'src/app/globals.css'
+      - 'tests/audit/desktop-catalog-preview.cjs'
+      - 'tests/unit/catalog-design.test.mjs'
+      - '.github/workflows/desktop-catalog-ci.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build-and-unit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Bundle server-rendering unit tests with TSX
+        run: ./node_modules/.bin/esbuild tests/unit/catalog-design.test.mjs --bundle --platform=node --format=esm --packages=external --outfile=.catalog-design-tests.mjs
+      - name: Unit test subcategories and product cards
+        run: node --test .catalog-design-tests.mjs
+      - name: TypeScript typecheck
+        run: npx tsc --noEmit
+      - name: Build optimized Cloudflare Worker
+        run: npm run build:worker
+  read-only-preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Install Chromium
+        run: |
+          npm install --no-save --package-lock=false playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Check public catalog before and injected candidate desktop design
+        run: node tests/audit/desktop-catalog-preview.cjs
+      - name: Save non-deployed screenshots and geometry
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: desktop-catalog-design-preview
+          path: test-results/desktop-catalog/
+          if-no-files-found: ignore
