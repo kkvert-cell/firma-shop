@@ -80,6 +80,68 @@ async function request(path, options={}) {
         if (pageErrors.length) report.warnings.push("Client errors at " + width + ": " + pageErrors.join(" | "));
       } finally { await context.close(); }
     }
+    // Confirm seeded catalog is actually rendered by the Preview's staging database.
+    // HTTP 200 alone is insufficient: the app returns an empty page on DB errors.
+    for (const width of [390, 1440]) {
+      const context = await browser.newContext({ viewport: { width, height: 900 }, deviceScaleFactor: 1 });
+      try {
+        const page = await context.newPage();
+        const errors=[];
+        page.on("pageerror", e => errors.push(e.message));
+        const catalogResponse = await page.goto(BASE + "/catalog", { waitUntil: "domcontentloaded", timeout: 30000 });
+        await page.locator(".group-card-main").first().waitFor({ timeout: 15000 }).catch(() => {});
+        const groups = await page.locator(".group-card-main").count();
+        const categoryLinks = await page.locator(".group-card-main").evaluateAll(nodes =>
+          nodes.map(a => a.getAttribute("href")).filter(Boolean));
+        await page.screenshot({ path: outdir + "/catalog-" + width + ".png", fullPage: true, animations: "disabled" });
+        report.screenshots.push({ type: "catalog", width, groups, categoryLinks: categoryLinks.length,
+          status: catalogResponse?.status(), errors });
+        assert(groups >= 2, "Seeded catalog must show 2+ category groups; found " + groups + " at " + width);
+        assert(!errors.length, "JS errors in catalog " + width + ": " + errors.join("; "));
+
+        let productHref=null;
+        let categoryHref=null;
+        for (const href of categoryLinks.slice(0, 8)) {
+          const r = await page.goto(BASE + href, { waitUntil: "domcontentloaded", timeout: 30000 });
+          if (!r || r.status() !== 200) continue;
+          const cards = page.locator("a.product-card[href^='/product/']");
+          if (await cards.count() > 0) {
+            productHref = await cards.first().getAttribute("href");
+            categoryHref = href;
+            break;
+          }
+          const children=await page.locator("a.sub-tile[href^='/catalog/']").evaluateAll(nodes =>
+            nodes.map(a => a.getAttribute("href")).filter(Boolean));
+          for (const child of children.slice(0,5)) {
+            const subresponse=await page.goto(BASE+child, { waitUntil: "domcontentloaded", timeout: 30000 });
+            if (subresponse?.status() === 200 && await cards.count() > 0) {
+              productHref=await cards.first().getAttribute("href");
+              categoryHref=child;
+              break;
+            }
+          }
+          if(productHref) break;
+        }
+        assert(productHref, "No real product cards found in seeded category pages; inspect staging DB queries");
+        report.screenshots.push({ type: "category", width, path: categoryHref,
+          cardCount: await page.locator("a.product-card").count(), errors: errors.slice() });
+        await page.screenshot({ path: outdir + "/category-" + width + ".png", fullPage: true, animations: "disabled" });
+        const prodResponse=await page.goto(BASE + productHref, { waitUntil: "domcontentloaded", timeout: 30000 });
+        const productTitle=await page.locator(".pdp-summary h1").first().textContent().catch(()=>null);
+        const galleryImages=await page.locator(".pdp-gallery .gallery-thumbs img").count();
+        const galleryMain=await page.locator(".pdp-gallery .gallery-main img").count();
+        const productErrors=errors.slice();
+        await page.screenshot({ path: outdir + "/product-" + width + ".png", fullPage: true, animations: "disabled" });
+        report.screenshots.push({ type: "product", width, path: productHref, status: prodResponse?.status(),
+          productTitle, galleryImages, galleryMain, errors: productErrors });
+        assert.equal(prodResponse?.status(),200,"Seeded product page must return 200");
+        assert(productTitle && productTitle.length > 10, "Seeded product title missing");
+        assert(galleryMain > 0, "Product gallery main image is missing");
+        assert(!productErrors.length, "JS errors on product pages: "+productErrors.join("; "));
+        const horizontal=await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+        if(horizontal) report.warnings.push("Product layout horizontal overflow at "+width);
+      } finally { await context.close(); }
+    }
   } finally { await browser.close(); }
 
   fs.writeFileSync(outdir + "/report.json", JSON.stringify(report, null, 2));
