@@ -15,9 +15,13 @@ export default async function CatalogIndex() {
   }
 
   return (
-    <main>
+    <main className="catalog-index-page">
       <Breadcrumbs items={[{ name: "Каталог" }]} />
-      <h1 className="heading page-title">Каталог товарів</h1>
+      <header className="catalog-index-heading">
+        <p className="catalog-category-eyebrow">Оберіть потрібний напрям</p>
+        <h1 className="heading page-title">Каталог товарів</h1>
+        {tops.length > 0 && <p className="muted">Оберіть категорію, щоб переглянути товари, ціни та характеристики.</p>}
+      </header>
       {tops.length === 0 && <p className="empty-state">Каталог тимчасово недоступний.</p>}
       <GroupCards groups={tops} />
     </main>

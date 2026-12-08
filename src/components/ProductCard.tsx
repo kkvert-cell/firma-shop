@@ -4,7 +4,7 @@ import { formatPrice } from "@/lib/site";
 import { thumb } from "@/lib/image";
 import SmartImage from "./SmartImage";
 
-export default function ProductCard({ p }: { p: ProductCardData }) {
+export default function ProductCard({ p, catalog = false }: { p: ProductCardData; catalog?: boolean }) {
   return (
     <Link href={`/product/${p.slug}`} className="card product-card">
       <div className="product-card-img">
@@ -25,6 +25,7 @@ export default function ProductCard({ p }: { p: ProductCardData }) {
       </div>
       {p.saleUntil && p.oldPrice && p.oldPrice > p.price && <div className="sale-until">Акція до {p.saleUntil.slice(0, 5)}</div>}
       <div className={p.isAvailable ? "stock-in" : "stock-out"}>{p.isAvailable ? "В наявності" : "Немає в наявності"}</div>
+      {catalog && <span className="catalog-product-cta" aria-hidden="true">Переглянути товар <span>→</span></span>}
     </Link>
   );
 }
