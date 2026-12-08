@@ -2190,6 +2190,14 @@ h1, h2, h3 { text-wrap: balance; }
     font-size: .7rem;
     pointer-events: none;
   }
+  /* At 320px justified delivery notes have large inter-word gaps.
+     Keep forms readable, without altering descriptions on desktop. */
+  .mobile-checkout-layout .checkout-form p.muted,
+  .mobile-checkout-layout .checkout-form p.small {
+    text-align: left;
+    text-justify: auto;
+    line-height: 1.55;
+  }
 }
 
 /* Integration resolution: mobile PR #13 + desktop product PR #17.
