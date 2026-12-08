@@ -8,29 +8,50 @@ const script = resolve("scripts/prepare-preview.mjs");
 const temp = mkdtempSync(join(tmpdir(), "firma-preview-test-"));
 const prod = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const staging = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+const different = "cccccccccccccccccccccccccccccccc";
+
 try {
-  const initial = JSON.stringify({
+  const configFile = join(temp, "wrangler.json");
+  const fresh = (preview) => JSON.stringify({
     name: "firma-shop",
     main: "worker.ts",
     hyperdrive: [{ binding: "HYPERDRIVE", id: prod }],
+    ...(preview ? { previews: {
+      vars: { FIRMA_PREVIEW: "on", DB_DRIVER: "hyperdrive", SYNC_ENABLED: "off", PAGE_CACHE: "off" },
+      hyperdrive: [{ binding: "HYPERDRIVE", id: preview }],
+    } } : {}),
   });
-  const configFile = join(temp, "wrangler.json");
-  const run = (id) => {
+  const run = (initial, id) => {
     writeFileSync(configFile, initial);
-    return spawnSync(process.execPath, [script], {
+    const result = spawnSync(process.execPath, [script], {
       cwd: temp,
       env: { ...process.env, STAGING_HYPERDRIVE_ID: id },
       encoding: "utf8",
     });
+    return { result, final: readFileSync(configFile, "utf8") };
   };
-  assert.notEqual(run("").status, 0, "Missing ID must fail closed");
-  assert.equal(readFileSync(configFile, "utf8"), initial, "Missing ID must leave original config");
-  assert.notEqual(run(prod).status, 0, "Production ID must be rejected");
-  assert.equal(readFileSync(configFile, "utf8"), initial, "Production ID must leave original config");
-  assert.notEqual(run("not-an-id").status, 0, "Invalid ID must be rejected");
-  assert.equal(run(staging).status, 0, "Staging ID must work");
-  const cfg = JSON.parse(readFileSync(configFile, "utf8"));
-  assert.equal(cfg.hyperdrive[0].id, prod, "Production Hyperdrive binding must be intact");
+  let t = run(fresh(null), "");
+  assert.notEqual(t.result.status, 0, "Missing ID must fail closed");
+  assert.equal(t.final, fresh(null), "Failed check must leave config untouched");
+
+  t = run(fresh(null), prod);
+  assert.notEqual(t.result.status, 0, "Production ID must be rejected");
+  t = run(fresh(prod), "");
+  assert.notEqual(t.result.status, 0, "Committed production ID must be rejected");
+
+  t = run(fresh(null), "not-an-id");
+  assert.notEqual(t.result.status, 0, "Invalid ID must be rejected");
+
+  t = run(fresh(staging), different);
+  assert.notEqual(t.result.status, 0, "Mismatched override must fail closed");
+
+  t = run(fresh(null), staging);
+  assert.equal(t.result.status, 0, "Valid env staging ID must work");
+
+  t = run(fresh(staging), "");
+  assert.equal(t.result.status, 0, "Committed staging ID must work without Build variables");
+  const cfg = JSON.parse(t.final);
+  assert.equal(cfg.hyperdrive[0].id, prod, "Production binding must stay intact");
   assert.equal(cfg.previews.hyperdrive[0].id, staging);
   assert.equal(cfg.previews.vars.DB_DRIVER, "hyperdrive");
   assert.equal(cfg.previews.vars.FIRMA_PREVIEW, "on");
