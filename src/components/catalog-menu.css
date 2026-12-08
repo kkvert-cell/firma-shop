@@ -24,6 +24,27 @@
 .site-header .cat-menu .cat-menu-kid-name { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.25; font-size: var(--text-sm); font-weight: 600; }
 .site-header .cat-menu .cat-menu-kids a:hover { text-decoration: none; background: var(--color-tint-2); }
 
+/* An SVG remains visible until each real subgroup photo finishes loading.
+   Especially useful on slow mobile connections and when a Prom thumbnail fails. */
+.site-header .cat-menu .cat-menu-thumb-content {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  color: var(--color-link);
+  background: var(--color-tint);
+}
+.site-header .cat-menu .cat-menu-thumb-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+  background: transparent;
+}
+
 /* Права панель відображається лише на комп'ютері */
 .site-header .cat-menu .cat-menu-sub { display: none; }
 
