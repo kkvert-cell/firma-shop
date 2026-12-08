@@ -1392,6 +1392,42 @@ h1, h2, h3 { text-wrap: balance; }
 
 
 
+/* Mobile category controls: full-size tap target, clearer filter state.
+   Scoped to categories so checkout and admin buttons remain unchanged. */
+@media (max-width: 760px) {
+  .catalog-category-page .filter-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 10px 16px;
+    border: 1px solid #BDCFDE;
+    border-radius: 12px;
+    background: #F5F9FC;
+    color: var(--color-navy);
+    font-size: .94rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .catalog-category-page .filter-toggle:hover,
+  .catalog-category-page .filter-toggle[aria-expanded="true"] {
+    background: #E7F1F8;
+    border-color: #8CAFC9;
+  }
+  .catalog-category-page .filter-toggle svg { flex: 0 0 auto; }
+  .catalog-category-page .filter-toggle-chevron {
+    margin-left: auto;
+    font-size: 1.3rem;
+    line-height: 1;
+    transition: transform .16s ease;
+  }
+  .catalog-category-page .filter-toggle[aria-expanded="true"] .filter-toggle-chevron { transform: rotate(180deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .catalog-category-page .filter-toggle-chevron { transition: none; }
+}
+
 /* ============================================================================
    Desktop catalog refresh — scoped to /catalog and /catalog/[category].
    Mobile layout (and PR #13) remains unchanged. No global cart/PDP changes.
