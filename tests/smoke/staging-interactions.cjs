@@ -27,6 +27,25 @@ async function auditMenu(browser, width) {
   const errors=[];page.on("pageerror",e=>errors.push(e.message));
   try {
     await goto(page, "/");
+    if (width === 320) {
+      await page.evaluate(() => document.fonts?.ready);
+      const hint = await page.locator(".header-search input").evaluate((input) => {
+        const cs = getComputedStyle(input);
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d");
+        if (!ctx) throw new Error("Canvas text metrics unavailable");
+        ctx.font = cs.font;
+        const text = input.getAttribute("placeholder") || "";
+        return {
+          text,
+          required: Math.ceil(ctx.measureText(text).width),
+          available: Math.floor(input.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)),
+        };
+      });
+      assert(hint.required <= hint.available,
+        "Header search hint clips on 320px phone: " + JSON.stringify(hint));
+      record("header-search-320", hint);
+    }
     const toggle=page.locator(".cat-menu-btn");
     assert(await toggle.isVisible(), "Catalog toggle invisible");
     await toggle.click();
@@ -192,7 +211,12 @@ async function auditFiltersAndCart(browser) {
     const narrowCheckout=await docWidth(page);
     assert(narrowCheckout.document<=narrowCheckout.viewport,"320px checkout overflows "+JSON.stringify(narrowCheckout));
     assert(await confirm.isVisible(),"Confirmation button is missing at 320px");
+    const deliveryNote=page.locator(".checkout-form p.muted.small").first();
+    assert.equal(await deliveryNote.evaluate(el=>getComputedStyle(el).textAlign),"left",
+      "Shipping note must remain left-aligned on narrow phone");
     await page.screenshot({path:OUT+"/small-phone-checkout-320.png",animations:"disabled"});
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.screenshot({path:OUT+"/small-phone-checkout-320-top.png",animations:"disabled"});
     record("checkout-small-phone",{width:320,dims:narrowCheckout,orderSubmitted:false});
     await page.setViewportSize({width:390,height:850});
 
