@@ -912,7 +912,7 @@ h1, h2, h3 { text-wrap: balance; }
    ============================================================================ */
 
 /* Nonintrusive structure. Desktop-only details are hidden on phones/tablets. */
-.catalog-category-eyebrow { color: var(--color-ink-muted); font-size: .72rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+.catalog-category-eyebrow { display: none; color: var(--color-ink-muted); font-size: .72rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
 .catalog-subnav-heading, .catalog-sub-toggle, .catalog-filter-heading, .catalog-results-title { display: none; }
 .catalog-product-cta { display: none; }
 
@@ -933,7 +933,7 @@ h1, h2, h3 { text-wrap: balance; }
     margin-bottom: 22px;
   }
   .catalog-category-heading .catalog-category-eyebrow,
-  .catalog-index-heading .catalog-category-eyebrow { margin: 0 0 7px; }
+  .catalog-index-heading .catalog-category-eyebrow { display: block; margin: 0 0 7px; }
   .catalog-category-heading .page-title,
   .catalog-index-heading .page-title {
     font-size: clamp(1.65rem, 2vw, 2.25rem);
