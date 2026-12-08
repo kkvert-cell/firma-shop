@@ -12,6 +12,10 @@ function record(name, result) { report.tests.push({ name, ...result }); }
 async function goto(page, path) {
   const res = await page.goto(BASE + path, { waitUntil:"domcontentloaded",timeout:40000 });
   assert.equal(res?.status(), 200, path+" must return HTTP 200");
+  // SSR buttons are present before Next.js client hydration. Wait for the
+  // client runtime before clicking to avoid a misleading no-op first click.
+  await page.waitForLoadState("networkidle", {timeout:12000}).catch(() => {});
+  await page.waitForTimeout(400);
   return res;
 }
 async function docWidth(page) {
