@@ -37,7 +37,12 @@ export default function CatalogMenu({ groups }: { groups: MenuGroup[] }) {
   useEffect(() => {
     if (!open) return;
     const panel = panelRef.current;
-    panel?.querySelector<HTMLElement>(".cat-menu-groups a.cat-menu-group")?.focus();
+    // On phones focus the visible close control; focusing a group link would
+    // activate and auto-expand its accordion before the shopper chooses it.
+    const initialFocus = window.matchMedia("(min-width: 900px)").matches
+      ? panel?.querySelector<HTMLElement>(".cat-menu-groups a.cat-menu-group")
+      : panel?.querySelector<HTMLElement>(".cat-menu-close");
+    initialFocus?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
