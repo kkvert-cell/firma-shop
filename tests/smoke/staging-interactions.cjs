@@ -112,6 +112,32 @@ async function auditFiltersAndCart(browser) {
     const productLink=await page.locator("a.product-card").first().getAttribute("href");
     assert(productLink,"Category has no product link");
     await goto(page,productLink);
+    const photoCounter=page.locator(".gallery-counter");
+    const images=await page.locator(".gallery-thumbs button").count();
+    assert(images>=2,"Product fixture must have multiple photographs for gallery audit");
+    const initialCounter=(await photoCounter.textContent()).trim();
+    const arrow=page.locator(".gallery-arrow-next");
+    assert(await arrow.isVisible(),"Mobile gallery navigation arrow must be visible");
+    await arrow.click();
+    await page.waitForFunction(before => {
+      const node=document.querySelector(".gallery-counter");
+      return node && node.textContent.trim()!==before;
+    },initialCounter,{timeout:7000});
+    const nextCounter=(await photoCounter.textContent()).trim();
+    await page.locator(".gallery-main-zoom").click();
+    await page.locator(".gallery-lightbox[open]").waitFor({state:"visible",timeout:8000});
+    const zoomCounter=page.locator(".gallery-lightbox-controls span");
+    const zoomBefore=(await zoomCounter.textContent()).trim();
+    await page.keyboard.press("ArrowRight");
+    await page.waitForFunction(before => {
+      const node=document.querySelector(".gallery-lightbox-controls span");
+      return node && node.textContent.trim()!==before;
+    },zoomBefore,{timeout:7000});
+    const zoomAfter=(await zoomCounter.textContent()).trim();
+    await page.screenshot({path:OUT+"/mobile-gallery-zoom.png",animations:"disabled"});
+    await page.keyboard.press("Escape");
+    await page.locator(".gallery-lightbox[open]").waitFor({state:"hidden",timeout:7000});
+    record("mobile-gallery",{images,initialCounter,nextCounter,zoomBefore,zoomAfter});
     const add=page.getByRole("button",{name:"Додати в кошик"});
     assert(await add.isVisible(),"Add to cart not visible in product page");
     await add.click();
@@ -131,7 +157,31 @@ async function auditFiltersAndCart(browser) {
     assert(secondQty>firstQty,"Quantity did not increase");
     const cartDim=await docWidth(page);
     assert(cartDim.document<=cartDim.viewport,"Mobile cart overflow "+JSON.stringify(cartDim));
-    // Delete is local only and leaves staging database unchanged.
+
+    // Inspect checkout layout and editable controls only. Deliberately DO NOT
+    // submit the form or call the order endpoint with customer information.
+    await goto(page,"/checkout");
+    const form=page.locator(".checkout-form");
+    await form.waitFor({state:"visible",timeout:8000});
+    const confirm=page.getByRole("button",{name:"Підтвердити замовлення"});
+    assert(await confirm.isVisible(),"Checkout confirmation button missing");
+    const summary=page.locator(".checkout-summary-toggle");
+    assert(await summary.isVisible(),"Mobile checkout summary toggle missing");
+    await summary.click();
+    assert.equal(await summary.getAttribute("aria-expanded"),"true");
+    assert(await page.locator(".checkout-summary-items").isVisible(),"Order summary did not expand");
+    await page.locator('input[type="radio"][name="carrier"]').nth(1).check();
+    const city=page.locator('.checkout-form input[autocomplete="address-level2"]');
+    assert(await city.isVisible(),"Ukrposhta city field missing");
+    assert((await page.locator('input[type="radio"][name="payment"]').count())>=2,
+      "Checkout is missing documented payment methods");
+    const checkoutDim=await docWidth(page);
+    assert(checkoutDim.document<=checkoutDim.viewport,"Mobile checkout overflow "+JSON.stringify(checkoutDim));
+    await page.screenshot({path:OUT+"/mobile-checkout-readonly.png",animations:"disabled"});
+    record("mobile-checkout-readonly",{summaryExpanded:true,carrier:"UKRPOSHTA",dims:checkoutDim,orderSubmitted:false});
+
+    // Return to cart and delete only browser-local state.
+    await goto(page,"/cart");
     await page.locator(".cart-remove").first().click();
     await page.getByText("Кошик порожній.",{exact:false}).waitFor({timeout:10000});
     assert.equal(errors.length,0,"Client exceptions in checkout-related browsing: "+errors.join("; "));
