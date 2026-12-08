@@ -120,7 +120,9 @@ function watched(sql: Sql): Sql {
 
 export function getSql() {
   try {
-    return watched(createDriver(process.env.DB_DRIVER || "neon"));
+    const runtimeDriver = workerEnv().DB_DRIVER;
+    // Preview must use the explicit runtime binding, not a build-time DATABASE_URL or old Neon fallback.
+    return watched(createDriver(typeof runtimeDriver === "string" ? runtimeDriver : (process.env.DB_DRIVER || "neon")));
   } catch (e) {
     // Не удалось даже создать подключение (нет привязки HYPERDRIVE, нет DATABASE_URL, неверный DB_DRIVER):
     // это такой же сбой базы, как недоступный Supabase. Вне запроса к сайту (cron, сборка) markDbError ничего не делает.
