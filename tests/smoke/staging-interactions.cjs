@@ -1,0 +1,152 @@
+// Live behavior audit for isolated Firma SHOP staging Preview.
+// Reads public pages and modifies only its own browser's cart/localStorage.
+// No checkout submission, user accounts, real orders, or production writes.
+const { chromium } = require("playwright");
+const fs = require("node:fs");
+const assert = require("node:assert/strict");
+const BASE = "https://integration-responsive-storefront-design-2026-12-08-firma-shop.kkvert.workers.dev";
+const OUT = "test-results/staging-live/interactions";
+fs.mkdirSync(OUT, { recursive: true });
+const report = { timestamp: new Date().toISOString(), base: BASE, tests: [], errors: [] };
+function record(name, result) { report.tests.push({ name, ...result }); }
+async function goto(page, path) {
+  const res = await page.goto(BASE + path, { waitUntil:"domcontentloaded",timeout:40000 });
+  assert.equal(res?.status(), 200, path+" must return HTTP 200");
+  return res;
+}
+async function docWidth(page) {
+  return page.evaluate(() => ({ viewport:innerWidth, document:document.documentElement.scrollWidth }));
+}
+async function auditMenu(browser, width) {
+  const context=await browser.newContext({ viewport:{ width,height:850 } });
+  const page=await context.newPage();
+  const errors=[];page.on("pageerror",e=>errors.push(e.message));
+  try {
+    await goto(page, "/");
+    const toggle=page.locator(".cat-menu-btn");
+    assert(await toggle.isVisible(), "Catalog toggle invisible");
+    await toggle.click();
+    const panel=page.locator(".cat-menu-panel");
+    await panel.waitFor({state:"visible", timeout:15000});
+    assert.equal(await toggle.getAttribute("aria-expanded"),"true");
+    const groups=page.locator(".cat-menu-groups .cat-menu-row");
+    const n=await groups.count();
+    assert(n>=3,"Catalog requires at least 3 seeded groups, got "+n);
+    const groupLink=groups.first().locator("a.cat-menu-group");
+    const href=await groupLink.getAttribute("href");
+    assert(href?.startsWith("/catalog/"),"Missing category link");
+    let childCount=0;
+    if(width>=900){
+      assert(await page.locator(".cat-menu-sub").isVisible(),"Desktop submenu hidden");
+      await groups.first().locator("a.cat-menu-group").hover();
+      childCount=await page.locator(".cat-menu-tiles a.cat-menu-tile").count();
+      assert(childCount>=1,"Desktop submenu tiles missing for first group");
+      const target=page.locator(".cat-menu-panel");
+      const rect=await target.boundingBox();
+      assert(rect&&rect.x>=-2 && rect.x+rect.width<=width+2,
+        "Desktop menu clipped beyond viewport "+JSON.stringify(rect));
+      await page.screenshot({path:OUT+"/menu-desktop-"+width+".png", animations:"disabled"});
+    } else {
+      assert(!(await page.locator(".cat-menu-sub").isVisible()),"Desktop submenu must stay hidden on mobile");
+      const disclosure=page.locator(".cat-menu-groups .cat-menu-chev").first();
+      await disclosure.click();
+      assert.equal(await disclosure.getAttribute("aria-expanded"),"true");
+      childCount=await page.locator(".cat-menu-kids a").count();
+      assert(childCount>=1,"Mobile accordion missing subgroup links");
+      await page.screenshot({path:OUT+"/menu-mobile-"+width+".png", animations:"disabled"});
+    }
+    await page.keyboard.press("Escape");
+    assert.equal(await panel.count(),0,"Menu must close with Escape");
+    assert.equal(await toggle.getAttribute("aria-expanded"),"false");
+    const bodyOverflow=await page.evaluate(()=>document.body.style.overflow);
+    assert.notEqual(bodyOverflow,"hidden","Body scroll remained locked after menu close");
+    assert.equal(errors.length,0,"Browser exceptions while opening catalog menu: "+errors.join("; "));
+    record("menu-"+width, {groupCount:n,subgroupCount:childCount,firstCategory:href,bodyOverflow});
+  } finally { await context.close(); }
+}
+async function auditFiltersAndCart(browser) {
+  const context=await browser.newContext({viewport:{width:390,height:850}});
+  const page=await context.newPage();
+  const errors=[];page.on("pageerror",e=>errors.push(e.message));
+  try {
+    await goto(page,"/catalog");
+    const categories=await page.locator(".group-card-main").evaluateAll(els=>els.map(e=>e.getAttribute("href")).filter(Boolean));
+    let cat=null;
+    for(const path of categories) {
+      await goto(page,path);
+      if(await page.locator("a.product-card").count()>=2){ cat=path;break;}
+      const subs=await page.locator("a.sub-tile").evaluateAll(els=>els.map(e=>e.getAttribute("href")).filter(Boolean));
+      for(const sub of subs.slice(0,5)){await goto(page,sub);if(await page.locator("a.product-card").count()>=2){cat=sub;break;}}
+      if(cat)break;
+    }
+    assert(cat, "Could not find a populated catalog category for filters");
+    const total=await page.locator("a.product-card").count();
+    const toggle=page.locator("button.filter-toggle");
+    assert(await toggle.isVisible(), "Mobile filter button is hidden");
+    await toggle.click();
+    assert.equal(await toggle.getAttribute("aria-expanded"),"true");
+    const stock=page.locator('input[type="checkbox"][name="instock"]');
+    assert(await stock.isVisible(),"Stock checkbox not visible after filter toggle");
+    await stock.check();
+    await page.screenshot({path:OUT+"/mobile-filters-open.png",animations:"disabled"});
+    await page.locator(".filters-form button[type=submit]").click();
+    await page.waitForURL(/instock=1/, {timeout:15000});
+    assert(await page.locator(".active-chips").count()>0,"Active filter chip was not rendered");
+    await page.screenshot({path:OUT+"/mobile-filters-applied.png", animations:"disabled"});
+    const sort=page.locator(".sort-links a[href*='price_asc']").first();
+    assert(await sort.count()>0,"Price sorting link missing");
+    await sort.click();
+    await page.waitForURL(/sort=price_asc/, {timeout:15000});
+    const sortURL=page.url();
+    assert(sortURL.includes("instock=1"),"Sorting unexpectedly cleared existing filters");
+    const dims=await docWidth(page);
+    assert(dims.document<=dims.viewport,"Mobile catalog overflow "+JSON.stringify(dims));
+    record("filters", { category:cat,initialCardCount:total,sortURL:sortURL.replace(BASE,""),dims });
+
+    // Adding to the cart is local to this browser context; never enter checkout.
+    await goto(page,cat);
+    const productLink=await page.locator("a.product-card").first().getAttribute("href");
+    assert(productLink,"Category has no product link");
+    await goto(page,productLink);
+    const add=page.getByRole("button",{name:"Додати в кошик"});
+    assert(await add.isVisible(),"Add to cart not visible in product page");
+    await add.click();
+    await page.getByText("Додано в кошик.",{exact:false}).first().waitFor({timeout:10000});
+    await goto(page,"/cart");
+    const row=page.locator(".cart-line");
+    await row.first().waitFor({timeout:20000});
+    assert((await row.count())>=1,"Cart row missing after product add");
+    await page.screenshot({path:OUT+"/mobile-cart.png",animations:"disabled"});
+    const qty=page.locator(".cart-line .qty .data").first();
+    const firstQty=Number((await qty.textContent()).trim());
+    await page.getByRole("button",{name:"Більше"}).first().click();
+    await page.waitForFunction(n => {
+      const x=document.querySelector(".cart-line .qty .data");return x&&Number(x.textContent)>n;
+    },firstQty,{timeout:12000});
+    const secondQty=Number((await qty.textContent()).trim());
+    assert(secondQty>firstQty,"Quantity did not increase");
+    const cartDim=await docWidth(page);
+    assert(cartDim.document<=cartDim.viewport,"Mobile cart overflow "+JSON.stringify(cartDim));
+    // Delete is local only and leaves staging database unchanged.
+    await page.locator(".cart-remove").first().click();
+    await page.getByText("Кошик порожній.",{exact:false}).waitFor({timeout:10000});
+    assert.equal(errors.length,0,"Client exceptions in checkout-related browsing: "+errors.join("; "));
+    record("mobile-cart",{productLink,quantityBefore:firstQty,quantityAfter:secondQty,dims:cartDim});
+  } finally {await context.close();}
+}
+(async()=>{
+  const browser=await chromium.launch({headless:true});
+  try{
+    await auditMenu(browser,390);
+    await auditMenu(browser,768);
+    await auditMenu(browser,1440);
+    await auditFiltersAndCart(browser);
+  }finally{await browser.close();}
+  console.log("STAGING_INTERACTIONS_PASS "+JSON.stringify(report));
+})().catch(e=>{
+  report.errors.push(String(e.stack||e));
+  console.error("STAGING_INTERACTIONS_FAILED "+String(e.stack||e));
+  process.exitCode=1;
+}).finally(()=>{
+  fs.writeFileSync(OUT+"/report.json",JSON.stringify(report,null,2));
+});
