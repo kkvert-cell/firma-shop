@@ -1359,6 +1359,26 @@ h1, h2, h3 { text-wrap: balance; }
   .home-desktop-intro .promo { padding-right: 86px; }
   .home-main .home-categories .group-grid { grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); }
 }
+/* On tablets, the promotion row can contain only two cards (no active sale).
+   Do not reserve a third empty column. Phones remain single-column, desktop keeps
+   the right-hand promotion stack. */
+@media (min-width: 720px) and (max-width: 1023px) {
+  .home-main .promo-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .home-main .promo-grid > :nth-child(3):last-child {
+    grid-column: 1 / -1;
+  }
+  .home-main .promo-grid .promo {
+    min-width: 0;
+    padding-right: clamp(90px, 16vw, 120px);
+  }
+  .home-main .promo-grid .promo-text {
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
 @media (max-width: 1023px) {
   /* Preserve the pre-existing mobile/tablet flow (hero then promotions). */
   .home-desktop-intro { display: contents; }
