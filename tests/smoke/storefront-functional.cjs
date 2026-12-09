@@ -12,6 +12,17 @@ async function visit(page, path) {
   assert.equal(url.origin, new URL(site).origin, 'External navigation is forbidden');
   const res = await page.goto(url.href, { waitUntil: 'domcontentloaded', timeout: 35000 });
   assert(res, 'No HTTP response');
+  if (res.status() !== 200) {
+    // Debug only PUBLIC read-only GET responses, never cookies, tokens or order data.
+    const headers = await res.allHeaders();
+    const inspect = Object.fromEntries(['cf-ray', 'server', 'content-type', 'x-page-cache', 'retry-after', 'cache-control'].map(k => [k, headers[k] || null]));
+    let excerpt = '';
+    try { excerpt = (await res.text()).replace(/\\s+/g, ' ').slice(0, 500); } catch {}
+    console.error('STOREFRONT_HTTP_FAILURE ' + JSON.stringify({
+      pathname: url.pathname, status: res.status(), headers: inspect,
+      bodyExcerpt: excerpt,
+    }));
+  }
   assert.equal(res.status(), 200, 'HTTP ' + res.status() + ' for ' + url.pathname);
   await page.locator('body').waitFor({ state: 'visible' });
 }
