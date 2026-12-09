@@ -54,7 +54,18 @@ async function check(width, browser) {
     if (url.origin === new URL(site).origin && /\.(css|js)(\?|$)/i.test(url.href) && response.status() >= 400) brokenAssets.push(response.status() + ' ' + url.pathname);
   });
   try {
+    // Test the exact failing public route first, independently of client-side menu hydration.
+    const diagnosticCategory = '/catalog/kontrolno-vymiryuvalnyy-instrument';
+    await visit(page, diagnosticCategory);
+    assert((await page.locator('h1.page-title').innerText()).includes('Контрольно-вимірювальний'),
+      'Expected measurement instruments category did not render');
+    assert(await page.locator('a.product-card').count() > 0,
+      'Measurement instruments category rendered without product cards');
+    console.log('PASS [' + width + '] exact production category ' + diagnosticCategory);
     await visit(page, '/');
+    // Next.js SSR may paint an interactive-looking menu before client-side hydration.
+    await page.waitForLoadState('networkidle', { timeout: 12000 }).catch(() => {});
+    await page.waitForTimeout(500);
     const toggle = page.locator('.cat-menu-btn');
     await toggle.waitFor({ state: 'visible', timeout: 15000 });
     await toggle.click();
@@ -69,16 +80,6 @@ async function check(width, browser) {
     await page.keyboard.press('Escape');
     await page.locator('#cat-menu-panel').waitFor({ state: 'detached' });
     console.log('PASS [' + width + '] interactive catalog menu and subgroups');
-
-    // Explicitly exercise the same production URL that intermittently returned HTTP 500
-    // on 2026-12-09. Do not mistake a different catalog category for a passing regression.
-    const diagnosticCategory = '/catalog/kontrolno-vymiryuvalnyy-instrument';
-    await visit(page, diagnosticCategory);
-    assert((await page.locator('h1.page-title').innerText()).includes('Контрольно-вимірювальний'),
-      'Expected measurement instruments category did not render');
-    assert(await page.locator('a.product-card').count() > 0,
-      'Measurement instruments category rendered without product cards');
-    console.log('PASS [' + width + '] exact production category ' + diagnosticCategory);
 
     const productPath = await findProduct(page);
     assert(productPath && productPath.startsWith('/product/'), 'Invalid product URL: ' + productPath);
