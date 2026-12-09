@@ -1281,7 +1281,9 @@ h1, h2, h3 { text-wrap: balance; }
 .home-featured .product-grid { margin-top: 0; }
 .home-featured .product-card { min-width: 0; }
 .home-main .home-featured { margin-top: 36px; }
-.home-main .home-categories { min-width: 0; }
+/* Clean section spacing replaces the dotted instrument-tick dividers on the homepage. */
+.home-main .home-categories { min-width: 0; margin-top: clamp(30px, 3vw, 42px); }
+.home-main .trust-bar { margin-top: clamp(30px, 3vw, 42px); }
 
 @media (min-width: 1024px) {
   .home-main { padding-top: 20px; }
@@ -1333,7 +1335,6 @@ h1, h2, h3 { text-wrap: balance; }
     right: -15px; bottom: -10px;
     width: 115px; height: 94px;
   }
-  .home-main .home-divider { margin: 22px 0 20px !important; }
   .home-main .home-categories .group-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(182px, 1fr));
