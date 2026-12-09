@@ -2296,3 +2296,11 @@ h1, h2, h3 { text-wrap: balance; }
      an extra implicit navigation row from displacing the gallery. */
   .product-detail-page .pdp-jump-links { display: none; }
 }
+
+/* A quiet loading surface without animations, JS requests or extra CPU. */
+.smart-image[data-image-state="pending"] {
+  background: linear-gradient(135deg, #f3f6f9 0%, #e8eef3 50%, #f3f6f9 100%);
+}
+.smart-image[data-image-source="placeholder"] {
+  background: #f3f6f9;
+}

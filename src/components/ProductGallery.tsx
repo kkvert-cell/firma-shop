@@ -44,7 +44,7 @@ export default function ProductGallery({ images, name }: { images: string[]; nam
     <div className="gallery pdp-gallery">
       <div className="gallery-main">
         <button type="button" className="gallery-main-zoom" onClick={openZoom} aria-label={`Збільшити фото товару: ${name}`}>
-          <SmartImage key={images[i]} src={thumb(images[i], 720)} fallback={images[i]} alt={name} loading="eager" />
+          <SmartImage key={images[i]} src={thumb(images[i], 720)} fallback={images[i]} alt={name} loading="eager" fetchPriority="high" />
           <span className="gallery-expand" aria-hidden="true">⤢ Збільшити фото</span>
         </button>
         {count > 1 && (

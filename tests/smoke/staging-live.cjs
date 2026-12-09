@@ -10,27 +10,28 @@ fs.mkdirSync(outdir, { recursive: true });
 const report = { base: BASE, timestamp: new Date().toISOString(), requests: [], screenshots: [], warnings: [] };
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-const loadVisibleImages = async (page) => {
-  // Full-page screenshots don't force native lazy images to load. Audit them
-  // explicitly before capturing, distinguishing actual broken URLs from lazy placeholders.
-  return page.evaluate(async () => {
-    const images = [...document.querySelectorAll("img")];
-    for (const img of images) img.loading = "eager";
-    await Promise.all(images.map(img => new Promise(resolve => {
-      if (img.complete && img.naturalWidth > 0) return resolve();
-      const done = () => resolve();
-      img.addEventListener("load", done, { once: true });
-      img.addEventListener("error", done, { once: true });
-      setTimeout(done, 9000);
-    })));
-    // SmartImage may switch to its original URL after a failed resize URL.
-    await new Promise(resolve => setTimeout(resolve, 900));
-    const broken = images.filter(img => img.complete && img.naturalWidth === 0);
-    return { total: images.length, loaded: images.filter(img => img.naturalWidth > 0).length,
-      broken: broken.length, brokenUrls: broken.slice(0, 8).map(img => img.currentSrc || img.src) };
-  });
-};
-
+const loadVisibleImages = async (page) => page.evaluate(async () => {
+  const images = [...document.querySelectorAll("img")];
+  for (const img of images) img.loading = "eager";
+  const started = performance.now();
+  // Wait for Prom thumbnail + original fallback, but report pending separately.
+  while (performance.now() - started < 12000) {
+    if (images.every(img => img.complete && img.naturalWidth > 0)) break;
+    await new Promise(resolve => setTimeout(resolve, 200));
+  }
+  const loaded = images.filter(img => img.complete && img.naturalWidth > 0);
+  const broken = images.filter(img => img.complete && img.naturalWidth === 0);
+  const pending = images.filter(img => !img.complete);
+  return {
+    total: images.length, loaded: loaded.length, broken: broken.length,
+    pending: pending.length,
+    originalFallback: images.filter(img => img.dataset.imageSource === "original").length,
+    localPlaceholder: images.filter(img => img.dataset.imageSource === "placeholder").length,
+    elapsedMs: Math.round(performance.now() - started),
+    brokenUrls: broken.slice(0, 5).map(img => img.currentSrc || img.src),
+    pendingUrls: pending.slice(0, 5).map(img => img.currentSrc || img.src),
+  };
+});
 
 async function request(path, options={}) {
   const response = await fetch(BASE + path, { redirect: "manual", signal: AbortSignal.timeout(20000), ...options });
@@ -146,10 +147,40 @@ async function request(path, options={}) {
         await page.screenshot({ path: file, fullPage: true, animations: "disabled" });
         report.screenshots.push({ type: "home", width, ...dimensions, file, pageErrors, imageAudit, tabletPromos, homeCollections, homeCategoryLayout });
         if(imageAudit.broken) report.warnings.push("Homepage broken images at " + width + ": " + JSON.stringify(imageAudit.brokenUrls));
+        if(imageAudit.pending) report.warnings.push("Homepage pending images at " + width + ": " + JSON.stringify(imageAudit.pendingUrls));
+        if(imageAudit.localPlaceholder) report.warnings.push("Homepage local placeholder images at " + width + ": " + imageAudit.localPlaceholder);
         if (dimensions.width > width) report.warnings.push("Horizontal overflow on homepage: " + width);
         if (pageErrors.length) report.warnings.push("Client errors at " + width + ": " + pageErrors.join(" | "));
       } finally { await context.close(); }
     }
+        // Simulate a Prom CDN outage on an isolated browser page, without database writes.
+    {
+      const context = await browser.newContext({ viewport: { width: 390, height: 900 } });
+      try {
+        const page = await context.newPage();
+        let blocked = 0;
+        await page.route("https://images.prom.ua/**", route => {
+          blocked++;
+          return route.abort("failed");
+        });
+        const response = await page.goto(BASE + "/", { waitUntil: "domcontentloaded", timeout: 30000 });
+        assert.equal(response?.status(), 200, "CDN failure must not break the page");
+        const images = page.locator(".home-categories img.smart-image");
+        assert(await images.count() > 0, "Expected category images for fallback test");
+        await images.first().evaluate(el => { el.loading = "eager"; });
+        await page.waitForFunction(() => {
+          const el = document.querySelector(".home-categories img.smart-image");
+          return el && el.dataset.imageSource === "placeholder"
+            && el.complete && el.naturalWidth > 0;
+        }, null, { timeout: 20000 });
+        assert(blocked >= 1, "Expected blocked Prom photo requests");
+        report.imageFallbackTest = {
+          passed: true, blockedRequests: blocked,
+          placeholder: await images.first().getAttribute("src"),
+        };
+      } finally { await context.close(); }
+    }
+
     // Confirm seeded catalog is actually rendered by the Preview's staging database.
     // HTTP 200 alone is insufficient: the app returns an empty page on DB errors.
     for (const width of [390, 1440]) {
