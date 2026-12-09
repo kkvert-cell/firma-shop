@@ -88,6 +88,10 @@ async function request(path, options={}) {
         page.on("pageerror", error=>pageErrors.push(error.message));
         await page.goto(BASE + "/", { waitUntil: "domcontentloaded", timeout: 30000 });
         await page.waitForTimeout(1500);
+        // The refreshed storefront uses deliberate whitespace between sections,
+        // not decorative dotted measurement ticks that looked unfinished.
+        assert.equal(await page.locator(".home-main .tick-divider").count(), 0,
+          "Homepage must not show dotted section separators");
         const imageAudit = await loadVisibleImages(page);
         const tabletPromos = width === 768 ? await page.locator(".home-main .promo-grid").evaluate(grid => {
           const outer = grid.getBoundingClientRect();
