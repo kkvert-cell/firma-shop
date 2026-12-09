@@ -70,8 +70,16 @@ function pgRunner(config: () => ClientConfig): Sql {
       // Handle them to avoid an unhandled EventEmitter 'error' and log only safe diagnostics:
       // never log connection strings, SQL texts, parameter values or customer data.
       client.on("error", (err: Error & { code?: string }) => {
-        markDbError();
         const code = typeof err.code === "string" && /^[A-Z0-9_]{1,20}$/.test(err.code) ? err.code : "UNKNOWN";
+        if (phase === "cleanup") {
+          // Hyperdrive/Cloudflare may emit a socket error while client.end() is
+          // closing an ALREADY successful query. This is not evidence that the
+          // database read failed: marking dbHealth here turns valid HTML into 503.
+          // Connect/query failures remain fatal and are caught by exec() below.
+          console.warn("[firma-db] pg socket cleanup event", { phase, code });
+          return;
+        }
+        markDbError();
         console.error("[firma-db] pg client socket error", { phase, code });
       });
       await client.connect();
