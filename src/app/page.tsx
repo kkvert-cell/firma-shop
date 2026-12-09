@@ -88,7 +88,6 @@ export default async function HomePage() {
 
       {bf && collections && collections.sale.length > 0 && <BlackFridayBanner variant="home" />}
 
-      <div className="tick-divider home-divider" style={{ margin: "var(--space-8) 0" }} />
 
       {/* На desktop категорії починаються відразу після компактного вступу. */}
       <section className="home-categories" aria-labelledby="home-categories-heading">
@@ -136,7 +135,6 @@ export default async function HomePage() {
         </section>
       )}
 
-      <div className="tick-divider" style={{ margin: "var(--space-8) 0" }} />
 
       {/* Доверие: контакты и условия — важно для B2C и B2B клиентов сразу */}
       <section className="trust-bar">
