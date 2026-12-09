@@ -20,12 +20,12 @@
 
 Официальный способ: на **своём доверенном компьютере** запустить Supabase CLI для **production FIRMASHOP**, выгрузив отдельно роли, схему и данные. Перед началом проверить `supabase --help` и `supabase db dump --help`. Рабочий URL БД взять в Supabase Dashboard нужного проекта; задавать его только в локальном окружении, **не присылать в чат и не записывать в GitHub**.
 
-Пример команд для терминала с **уже настроенной локальной** `SUPABASE_DB_URL`:
+Пример для Bash/zsh на компьютере с установленными Supabase CLI и Docker и **уже настроенной локальной** переменной `SUPABASE_DB_URL` (CLI v3; для Windows PowerShell синтаксис переменных отличается):
 
 ```sh
-supabase db dump --db-url "$SUPABASE_DB_URL" -f roles.sql --role-only
-supabase db dump --db-url "$SUPABASE_DB_URL" -f schema.sql
-supabase db dump --db-url "$SUPABASE_DB_URL" -f data.sql --data-only --use-copy
+supabase db dump --remote="$SUPABASE_DB_URL" -f roles.sql --role-only
+supabase db dump --remote="$SUPABASE_DB_URL" -f schema.sql
+supabase db dump --remote="$SUPABASE_DB_URL" -f data.sql --data-only --use-copy -x "storage.buckets_vectors" -x "storage.vector_indexes"
 ```
 
 Убедиться, что все 3 файла созданы, **не пустые** и сохранены в безопасном месте **вне публичного репозитория**. Желательно проверить восстановление в изолированную временную PostgreSQL базу. Бэкап данных БД **не является** бэкапом объектов Supabase Storage; если Storage используется, сохранять его объекты отдельно.
