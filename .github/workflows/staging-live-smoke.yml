@@ -6,6 +6,15 @@ on:
       - 'tests/smoke/staging-live.cjs'
       - 'tests/smoke/staging-interactions.cjs'
       - 'tests/smoke/staging-desktop-tablet.cjs'
+      # Runtime changes require a real HTTP check of the published staging Preview.
+      - 'src/lib/db.ts'
+      - 'src/lib/db-health.ts'
+      - 'src/lib/page-cache.ts'
+      - 'src/lib/catalog-tree.ts'
+      - 'src/lib/catalog.ts'
+      - 'src/app/page.tsx'
+      - 'worker.ts'
+      - 'wrangler.json'
       - '.github/workflows/staging-live-smoke.yml'
   workflow_dispatch:
 permissions:
