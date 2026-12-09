@@ -70,6 +70,16 @@ async function check(width, browser) {
     await page.locator('#cat-menu-panel').waitFor({ state: 'detached' });
     console.log('PASS [' + width + '] interactive catalog menu and subgroups');
 
+    // Explicitly exercise the same production URL that intermittently returned HTTP 500
+    // on 2026-12-09. Do not mistake a different catalog category for a passing regression.
+    const diagnosticCategory = '/catalog/kontrolno-vymiryuvalnyy-instrument';
+    await visit(page, diagnosticCategory);
+    assert((await page.locator('h1.page-title').innerText()).includes('Контрольно-вимірювальний'),
+      'Expected measurement instruments category did not render');
+    assert(await page.locator('a.product-card').count() > 0,
+      'Measurement instruments category rendered without product cards');
+    console.log('PASS [' + width + '] exact production category ' + diagnosticCategory);
+
     const productPath = await findProduct(page);
     assert(productPath && productPath.startsWith('/product/'), 'Invalid product URL: ' + productPath);
     await visit(page, productPath);
