@@ -115,6 +115,22 @@ async function request(path, options={}) {
           "Staging homepage must show 4 demo new arrivals; found " + JSON.stringify(homeCollections));
         assert(!homeCollections.some(c => c.title === "Акції"),
           "Homepage must hide empty sales collection; found " + JSON.stringify(homeCollections));
+        // Regression guard for balanced homepage category tiles: no orphan
+        // fifth card leaving an empty half-row on phones or third slot on tablets.
+        const homeCategoryLayout = await page.locator(".home-categories .group-grid").evaluate(grid => {
+          const cards = [...grid.querySelectorAll(".group-card")];
+          return {
+            count: cards.length,
+            gridRight: grid.getBoundingClientRect().right,
+            lastRight: cards.length ? cards[cards.length - 1].getBoundingClientRect().right : null,
+          };
+        });
+        const shouldFillFinalRow = (width === 390 && homeCategoryLayout.count % 2 === 1)
+          || (width === 768 && homeCategoryLayout.count % 3 === 2);
+        if (shouldFillFinalRow) {
+          assert(homeCategoryLayout.gridRight - homeCategoryLayout.lastRight <= 8,
+            "Unbalanced final homepage category row at " + width + ": " + JSON.stringify(homeCategoryLayout));
+        }
         if (tabletPromos?.count === 2) {
           assert(tabletPromos.remainingRightGap <= 8,
             "Two promo cards must fill tablet row; gap=" + tabletPromos.remainingRightGap);
@@ -128,7 +144,7 @@ async function request(path, options={}) {
         }));
         const file = outdir + "/home-" + width + ".png";
         await page.screenshot({ path: file, fullPage: true, animations: "disabled" });
-        report.screenshots.push({ type: "home", width, ...dimensions, file, pageErrors, imageAudit, tabletPromos, homeCollections });
+        report.screenshots.push({ type: "home", width, ...dimensions, file, pageErrors, imageAudit, tabletPromos, homeCollections, homeCategoryLayout });
         if(imageAudit.broken) report.warnings.push("Homepage broken images at " + width + ": " + JSON.stringify(imageAudit.brokenUrls));
         if (dimensions.width > width) report.warnings.push("Horizontal overflow on homepage: " + width);
         if (pageErrors.length) report.warnings.push("Client errors at " + width + ": " + pageErrors.join(" | "));
