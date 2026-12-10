@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "@fontsource-variable/manrope/index.css";
 import "./globals.css";
 import "./holiday-preview.css";
+import "./frost-storefront.css";
 import HolidayPreview from "@/components/HolidayPreview";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
