@@ -1870,6 +1870,7 @@ h1, h2, h3 { text-wrap: balance; }
 .product-detail-page .pdp-specifications .specs tr:last-child td { border-bottom: 0; }
 .product-detail-page .pdp-jump-links { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
 .product-detail-page .pdp-jump-links a { font-size: .82rem; font-weight: 800; color: var(--color-link); }
+.product-detail-page .pdp-related { margin-top: var(--space-8); }
 .product-detail-page .pdp-related-header { display: flex; justify-content: space-between; gap: 18px; align-items: end; }
 .product-detail-page .pdp-related-header .section-title { margin-top: 0; }
 .product-detail-page .pdp-related-all { font-size: .84rem; color: var(--color-link); font-weight: 750; margin-bottom: 12px; }
@@ -2159,7 +2160,7 @@ h1, h2, h3 { text-wrap: balance; }
   .product-detail-page .pdp-extra .section-title { margin: 0 0 17px; font-size: 1.18rem; font-weight: 800; }
   .product-detail-page .pdp-specs-table { table-layout: fixed; }
   .product-detail-page .pdp-related-header .section-title { margin: 0 0 14px; font-size: 1.25rem; font-weight: 800; }
-  .product-detail-page .pdp-related .tick-divider { margin-top: 35px !important; }
+  .product-detail-page .pdp-related { margin-top: 35px; }
   .product-detail-page .pdp-related .product-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 16px;

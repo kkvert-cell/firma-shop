@@ -195,7 +195,6 @@ export default async function ProductPage({ params, searchParams }: Props) {
 
       {related.length > 0 && (
         <section className="pdp-related">
-          <div className="tick-divider" style={{ margin: "var(--space-8) 0 var(--space-4)" }} />
           <div className="pdp-related-header">
             <div>
               <p className="pdp-eyebrow">Може зацікавити</p>
