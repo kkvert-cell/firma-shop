@@ -24,9 +24,15 @@ fs.mkdirSync(output,{recursive:true});
         const response=await page.goto(origin+"/",{waitUntil:"domcontentloaded",timeout:45000});
         assert.equal(response?.status(),200,"Preview homepage should be HTTP 200");
         assert.equal(await page.locator("html").getAttribute("data-holiday-theme"),"frost","Seasonal CSS must be active in preview");
-        await page.locator(".cat-menu-btn").click();
+        // Next.js server-renders the header before event handlers hydrate.
+        // An early click can be ignored; verify the menu actually opens.
+        await page.waitForLoadState("networkidle",{timeout:11000}).catch(()=>{});
         const modal=page.locator(".cat-menu-panel");
-        await modal.waitFor({state:"visible",timeout:14000});
+        for(let attempt=0;attempt<4;attempt++){
+          if(await modal.count()===0)await page.locator(".cat-menu-btn").click();
+          if(await modal.waitFor({state:"visible",timeout:3500}).then(()=>true).catch(()=>false))break;
+        }
+        await modal.waitFor({state:"visible",timeout:1000});
         assert.equal(await modal.getAttribute("aria-modal"),"true");
         // The server can hydrate before the current CSS chunk finishes loading.
         // Do not confuse a transient unstyled menu with its final appearance.
