@@ -96,6 +96,11 @@ async function request(path, options={}) {
         // not decorative dotted measurement ticks that looked unfinished.
         assert.equal(await page.locator(".home-main .tick-divider").count(), 0,
           "Homepage must not show dotted section separators");
+        const headerSearchVisible = await page.locator(".header-search").first().isVisible();
+        const heroSearchVisible = await page.locator(".hero-banner .search-bar").first().isVisible();
+        assert(headerSearchVisible, "Header search must be visible at " + width);
+        if (width === 390) assert(!heroSearchVisible, "Duplicate hero search must be hidden on mobile");
+        if (width === 1440) assert(heroSearchVisible, "Desktop hero search must remain visible");
         const imageAudit = await loadVisibleImages(page);
         // Signed Prom originals must use reduced copies while the CDN is healthy.
         const signedImageAudit = await page.locator(".home-main img.smart-image").evaluateAll(imgs =>
