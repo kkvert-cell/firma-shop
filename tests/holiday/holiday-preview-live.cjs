@@ -157,8 +157,21 @@ async function ready(){
       assert.equal(response?.status(),200,route+" must be available without placing an order");
       await page.locator("html[data-holiday-theme='frost']").waitFor({state:"attached",timeout:16000});
       assert(await page.locator(".frost-footer-wish").isVisible(),route+" footer not decorated");
-      const bodyBackground=await page.locator("body").evaluate(el=>getComputedStyle(el).backgroundImage);
-      assert(bodyBackground.includes("gradient"),route+" background is not wintry");
+      // The preview client sets the theme after hydration. Wait for the
+      // computed styles too, rather than mistaking a brief transition for a bug.
+      const styled=await page.waitForFunction(() => {
+        const bg=getComputedStyle(document.body).backgroundImage;
+        const footer=getComputedStyle(document.querySelector(".site-footer")).backgroundImage;
+        return bg.includes("gradient") && footer.includes("gradient");
+      },null,{timeout:15000}).then(()=>true).catch(()=>false);
+      if(!styled){
+        const state=await page.evaluate(()=>({
+          theme:document.documentElement.dataset.holidayTheme,
+          bodyBackground:getComputedStyle(document.body).backgroundImage,
+          footerBackground:getComputedStyle(document.querySelector(".site-footer")).backgroundImage,
+        }));
+        throw Error(route+" did not acquire full winter styling: "+JSON.stringify(state));
+      }
       const doc=await page.evaluate(()=>({w:innerWidth,scroll:document.documentElement.scrollWidth}));
       assert(doc.scroll<=width+1,route+" overflow "+JSON.stringify(doc));
       if([390,1440].includes(width)){
