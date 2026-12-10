@@ -1,0 +1,35 @@
+name: Mobile product price + stock Preview check
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/app/globals.css'
+      - 'tests/audit/mobile-price-stock-preview.cjs'
+      - '.github/workflows/mobile-price-stock-ci.yml'
+permissions:
+  contents: read
+jobs:
+  price-stock:
+    if: github.head_ref == 'fix/mobile-product-price-stock-2026-12-10'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      MOBILE_PRICE_PREVIEW_URL: https://fix-mobile-product-price-stock-2026-12-10-firma-shop.kkvert.workers.dev
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Install browser
+        run: |
+          npm install --no-save --package-lock=false playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Check real staging product at seven widths (read-only)
+        run: node tests/audit/mobile-price-stock-preview.cjs
+      - name: Upload screenshots and panel geometry
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: mobile-price-stock-preview-screenshots
+          path: test-results/mobile-price-stock/
+          if-no-files-found: ignore

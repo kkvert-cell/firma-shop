@@ -2311,3 +2311,85 @@ h1, h2, h3 { text-wrap: balance; }
 .smart-image[data-image-source="placeholder"] {
   background: #f3f6f9;
 }
+
+/* Mobile PDP price + availability — Dec 2026.
+   Keep price and stock grouped in a compact purchase summary. Previous mobile
+   markup nested .stock-in inside .pdp-purchase-panel, so an earlier selector
+   targeting .pdp-summary > .stock-in never matched. The winter border exposed
+   the excessive spacing. Desktop product presentation stays unchanged. */
+@media (max-width: 760px) {
+  .product-detail-page .pdp.pdp-compact-mobile .pdp-summary .pdp-purchase-panel {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    align-content: center;
+    gap: 9px 12px;
+    width: 100%;
+    box-sizing: border-box; /* Include padding/border in 100% at 320px. */
+    min-height: 0;
+    height: auto;
+    margin: 12px 0 0;
+    padding: 13px 14px;
+    border: 1px solid #CBDDE7;
+    border-radius: 15px;
+    background: #F8FBFD;
+    box-shadow: 0 3px 14px rgba(22, 60, 84, .04);
+  }
+  .product-detail-page .pdp.pdp-compact-mobile .pdp-purchase-panel .pdp-price {
+    display: flex;
+    flex: 0 1 auto;
+    min-width: 0;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    margin: 0;
+  }
+  .product-detail-page .pdp.pdp-compact-mobile .pdp-purchase-panel .pdp-price-main {
+    font-size: clamp(1.65rem, 5.4vw, 1.95rem);
+    font-weight: 850;
+    line-height: 1.12;
+    letter-spacing: -.035em;
+    white-space: nowrap;
+  }
+  .product-detail-page .pdp.pdp-compact-mobile .pdp-purchase-panel > .stock-in,
+  .product-detail-page .pdp.pdp-compact-mobile .pdp-purchase-panel > .stock-out {
+    display: inline-flex;
+    align-items: center;
+    flex: 0 0 auto;
+    gap: 7px;
+    max-width: 100%;
+    min-height: 30px;
+    margin: 0;
+    padding: 6px 10px;
+    border: 1px solid #C7E8D6;
+    border-radius: 9px;
+    background: #ECF8F1;
+    color: #16663B;
+    font-size: .8rem;
+    font-weight: 750;
+    line-height: 1.25;
+    white-space: normal;
+  }
+  .product-detail-page .pdp.pdp-compact-mobile .pdp-purchase-panel > .stock-in::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    flex: none;
+    border-radius: 50%;
+    background: #278753;
+  }
+  .product-detail-page .pdp.pdp-compact-mobile .pdp-purchase-panel > .stock-out {
+    border-color: #DEE2E6;
+    background: #F1F3F5;
+    color: #596979;
+  }
+  .product-detail-page .pdp.pdp-compact-mobile .pdp-purchase-panel > .sale-period {
+    order: 3;
+    flex: 1 1 100%;
+    min-width: 0;
+    margin: 0;
+    font-size: .76rem;
+    line-height: 1.4;
+  }
+}
