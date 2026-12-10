@@ -1,0 +1,21 @@
+name: Prom image CDN variant probe (read only)
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'tests/audit/prom-image-variants.cjs'
+      - '.github/workflows/prom-image-probe.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  cdn-probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Probe signed and resized Prom images (no writes)
+        run: node tests/audit/prom-image-variants.cjs
