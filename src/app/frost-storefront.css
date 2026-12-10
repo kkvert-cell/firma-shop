@@ -113,6 +113,7 @@ html[data-holiday-theme="frost"] .product-card-img {
 html[data-holiday-theme="frost"] .catalog-index-heading,
 html[data-holiday-theme="frost"] .catalog-category-heading {
   position: relative;
+  padding: clamp(15px, 2vw, 24px);
   padding-right: clamp(46px, 7vw, 86px);
   border: 1px solid #9fc9dc;
   border-radius: 20px;
@@ -131,6 +132,10 @@ html[data-holiday-theme="frost"] .catalog-category-heading::after {
 }
 html[data-holiday-theme="frost"] .catalog-index-heading .page-title,
 html[data-holiday-theme="frost"] .catalog-category-heading .page-title { color: #1d4860; }
+html[data-holiday-theme="frost"] .catalog-index-heading > p.muted,
+html[data-holiday-theme="frost"] .catalog-category-heading .catalog-category-summary {
+  text-align: left; text-justify: auto;
+}
 html[data-holiday-theme="frost"] .catalog-subnav {
   padding: clamp(11px, 1.4vw, 18px);
   margin-bottom: 20px;
@@ -288,7 +293,7 @@ html[data-holiday-theme="frost"] .site-footer nav a:hover { color: #286e91; }
   html[data-holiday-theme="frost"] .home-main .home-categories { padding: 10px; border-radius: 16px; }
   html[data-holiday-theme="frost"] .home-main .home-categories .group-grid { margin-top: 9px; }
   html[data-holiday-theme="frost"] .catalog-index-heading,
-  html[data-holiday-theme="frost"] .catalog-category-heading { padding-right: 40px; border-radius: 14px; }
+  html[data-holiday-theme="frost"] .catalog-category-heading { padding: 15px 40px 15px 15px; border-radius: 14px; }
   html[data-holiday-theme="frost"] .catalog-index-heading::after,
   html[data-holiday-theme="frost"] .catalog-category-heading::after { font-size: 1.25rem; right: 10px; }
   html[data-holiday-theme="frost"] .catalog-subnav { padding: 9px; border-radius: 13px; }

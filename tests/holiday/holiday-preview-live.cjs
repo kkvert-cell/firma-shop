@@ -136,6 +136,18 @@ async function ready(){
     assert(purchase.includes("gradient"),"Product purchase panel is not frosted");
     const gallery=await page.locator(".pdp-media").evaluate(el=>getComputedStyle(el).borderTopColor);
     assert(gallery!=="rgb(0, 0, 0)","Product photo frame not winterized");
+    // Gallery markup appears before remote photo bytes; capture finished images.
+    await page.evaluate(() => {
+      document.querySelectorAll(".pdp-media img").forEach(img => { img.loading="eager"; });
+    });
+    try {
+      await page.waitForFunction(() => {
+        const img=document.querySelector(".gallery-main img");
+        return !!img && img.complete && img.naturalWidth > 0;
+      },null,{timeout:14000});
+    } catch {
+      throw Error("Product's primary gallery photo did not load in the staging Preview after 14s");
+    }
     if([390,1440].includes(width))await page.screenshot({path:"test-results/holiday-preview-live/"+width+"-frost-product.png",fullPage:false});
 
     for(const route of ["/cart","/checkout"]){
