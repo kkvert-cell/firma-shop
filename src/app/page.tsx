@@ -3,6 +3,7 @@ import ProductCard from "@/components/ProductCard";
 import SearchBox from "@/components/SearchBox";
 import Icon from "@/components/Icon";
 import { HeroArt, PromoArt } from "@/components/BrandArt";
+import FrostHeroDecor from "@/components/FrostHeroDecor";
 import { SHOP_PHONE } from "@/lib/site";
 import GroupCards from "@/components/GroupCards";
 import HomeCollections from "@/components/HomeCollections";
@@ -55,6 +56,7 @@ export default async function HomePage() {
       <div className="home-desktop-intro">
       <section className="hero-banner">
         <HeroArt />
+        <FrostHeroDecor />
         <div className="hero-banner-body">
           <p className="eyebrow">Вимірювальний та ручний інструмент</p>
           <h1 className="heading">Знайдіть потрібний інструмент за секунди</h1>

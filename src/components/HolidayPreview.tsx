@@ -12,7 +12,7 @@ const OPTIONS: { id: Variant; title: string; symbol: string }[] = [
   { id: "lights", title: "Святкові вогники", symbol: "★" },
 ];
 const MESSAGES: Record<Exclude<Variant, "original">, string> = {
-  frost: "Зима надихає на нові ідеї. Інструменти для ваших проєктів — у Firma SHOP.",
+  frost: "Святкового настрою та натхнення у новому році! ❄ Firma SHOP поруч із вашими ідеями.",
   pine: "З прийдешніми святами! Нехай у новому році здійснюються всі задуми.",
   lights: "Новий рік — нові ідеї. Знаходьте потрібні інструменти у Firma SHOP.",
 };
@@ -53,6 +53,13 @@ export default function HolidayPreview() {
     <div className="holiday-preview-shell" data-holiday-selected={variant} data-holiday-ready={ready}>
       {variant !== "original" && (
         <div className="holiday-ribbon" aria-label="Святкове оформлення">
+          {variant === "frost" && (
+            <svg className="frost-ribbon-garland" viewBox="0 0 1200 50" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+              <path d="M-30 1 Q 120 44 260 5 T 560 5 T 860 5 T 1230 2" fill="none" stroke="#B9DDEB" strokeWidth="2" opacity=".65" />
+              {Array.from({length: 16}, (_, i) => { const x = 24 + i * 78; const y = 12 + 12 * Math.sin((i / 15) * Math.PI * 6); return <g key={i}><path d={`M${x} ${y-7}v6`} stroke="#D9EFF5" strokeWidth="1.3" /><circle cx={x} cy={y} r="3.8" fill={i % 3 === 0 ? "#F3FBFF" : i % 3 === 1 ? "#B1E5F2" : "#D8EAFB"} /><circle cx={x} cy={y} r="7.5" fill="#CDEFF8" opacity=".13" /></g>; })}
+            </svg>
+          )}
+          {variant === "frost" && <span className="frost-ribbon-badge" aria-hidden="true">❄ ЗИМОВІ СВЯТА</span>}
           <span className="holiday-ribbon-mark" aria-hidden="true">{OPTIONS.find(o => o.id === variant)?.symbol}</span>
           <p>{MESSAGES[variant]}</p>
           <Link href="/catalog">До каталогу <span aria-hidden="true">→</span></Link>

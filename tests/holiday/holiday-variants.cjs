@@ -44,6 +44,10 @@ const checks = [];
           assert.equal(data.activeButtons,1,"Expected exactly one selected option");
           assert(data.documentWidth<=width+1,"Horizontal overflow "+JSON.stringify(data));
           assert.equal(data.ribbonImages,0,"Seasonal decorations must not add images");
+          if(theme==="frost") {
+            assert.equal(await page.locator(".frost-hero-scene svg").count(),0,"Local cart must not render homepage artwork");
+            assert.equal(await page.locator(".frost-ribbon-badge").count(),1,"Expected decorative frost badge");
+          }
           if (theme!=="original") {
             assert(data.hasCatalogLink,"Holiday ribbon lost real catalog link");
             assert(data.bodyBackground.includes("gradient"),"Holiday CSS not applied");

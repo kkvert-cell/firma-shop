@@ -46,6 +46,7 @@ async function ready(){
     await page.locator(".holiday-preview-shell[data-holiday-ready='true']").waitFor({timeout:16000});
     assert(await page.locator(".home-main .hero-banner h1").isVisible(),"Missing real homepage hero");
     assert(await page.locator(".home-categories .group-card").count()>=2,"Staging categories absent");
+    assert.equal(await page.locator(".frost-hero-scene svg").count(),1,"Frost illustration must be inline SVG");
     assert.equal(await page.locator(".holiday-preview-choice").count(),4);
     for(const theme of themes){
       const text={"frost":"Срібний іній","pine":"Хвоя і золото","lights":"Святкові вогники"}[theme];
@@ -62,6 +63,14 @@ async function ready(){
       assert(result.documentWidth<=width+1,"Horizontal overflow "+JSON.stringify(result));
       assert(result.heroBackground.includes("gradient"),"Seasonal hero style missing");
       assert.equal(result.bannerImages,0,"Seasonal assets must be CSS-only");
+      if(theme==="frost"){
+        assert(await page.locator(".frost-ribbon-garland svg").count()===0 || await page.locator(".frost-ribbon-garland").count()===1,"Frost garland missing");
+        assert.equal(await page.locator(".frost-ribbon-badge").count(),1,"Frost holiday badge missing");
+        const decor=await page.locator(".frost-hero-scene").evaluate(el=>({display:getComputedStyle(el).display,pointer:getComputedStyle(el).pointerEvents}));
+        assert.equal(decor.display,"block");assert.equal(decor.pointer,"none");
+      } else {
+        assert.equal(await page.locator(".frost-ribbon-badge").count(),0,"Frost badge must not leak into other themes");
+      }
       if([390,1440].includes(width))await page.screenshot({path:"test-results/holiday-preview-live/"+width+"-"+theme+"-home.png",fullPage:false});
       records.push(result);
     }
