@@ -28,6 +28,26 @@ fs.mkdirSync(output,{recursive:true});
         const modal=page.locator(".cat-menu-panel");
         await modal.waitFor({state:"visible",timeout:14000});
         assert.equal(await modal.getAttribute("aria-modal"),"true");
+        // The server can hydrate before the current CSS chunk finishes loading.
+        // Do not confuse a transient unstyled menu with its final appearance.
+        const styled=await page.waitForFunction(() => {
+          const el=document.querySelector(".cat-menu-panel");
+          return !!el && getComputedStyle(el).backgroundImage.includes("gradient");
+        },null,{timeout:20000}).then(()=>true).catch(()=>false);
+        if(!styled){
+          const diagnostics=await page.evaluate(()=>{
+            const el=document.querySelector(".cat-menu-panel");
+            return {theme:document.documentElement.dataset.holidayTheme,
+              html:el?.outerHTML.slice(0,360),
+              panelCSS:getComputedStyle(el).cssText,
+              panelBG:getComputedStyle(el).background,
+              panelBGImage:getComputedStyle(el).backgroundImage,
+              sheets:[...document.styleSheets].map(s=>s.href||"inline")};
+          });
+          console.error("FROST_MENU_STYLE_DIAGNOSTICS "+JSON.stringify(diagnostics));
+          await page.screenshot({path:output+"/"+width+"-unstyled-debug.png",fullPage:false});
+          throw Error("Preview menu CSS did not apply after 20 seconds");
+        }
         const actual=await page.evaluate(()=>{
           const $=s=>document.querySelector(s);
           const panel=$(".cat-menu-panel"),group=$(".cat-menu-groups"),foot=$(".cat-menu-foot"),tile=$(".cat-menu-tile");
