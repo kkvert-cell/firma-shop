@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import "@fontsource-variable/manrope/index.css";
 import "./globals.css";
+import "./holiday-preview.css";
+import HolidayPreview from "@/components/HolidayPreview";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import { SITE_URL } from "@/lib/site";
@@ -30,6 +32,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="uk">
       <body>
         <SiteHeader />
+        {/* Experimental themes live only on this unmerged test branch. */}
+        <HolidayPreview />
         {children}
         <SiteFooter />
       </body>
