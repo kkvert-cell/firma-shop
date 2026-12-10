@@ -1,0 +1,50 @@
+name: Silver Frost catalogue menu preview verification
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/components/catalog-menu.css'
+      - 'tests/audit/frost-menu-live.cjs'
+      - '.github/workflows/frost-menu-preview.yml'
+permissions:
+  contents: read
+jobs:
+  code-build:
+    if: github.head_ref == 'design/frost-catalog-menu-2026-12-10'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --no-fund
+      - name: TypeScript
+        run: npx tsc --noEmit
+      - name: Cloudflare Worker build without production deployment
+        run: npm run build:worker
+  browser-menu:
+    if: github.head_ref == 'design/frost-catalog-menu-2026-12-10'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      FROST_MENU_PREVIEW_URL: https://design-frost-catalog-menu-2026-12-10-firma-shop.kkvert.workers.dev
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Install Chromium
+        run: |
+          npm install --no-save --package-lock=false playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Verify exact Preview commit, desktop/dropdown and mobile/drawer at 6 widths
+        run: node tests/audit/frost-menu-live.cjs
+      - name: Save actual Cloudflare Preview screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: frost-catalog-menu-previews
+          path: test-results/frost-menu/
+          if-no-files-found: ignore
