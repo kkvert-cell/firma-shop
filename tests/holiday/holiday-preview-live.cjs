@@ -65,6 +65,8 @@ async function ready(){
       assert.equal(result.bannerImages,0,"Seasonal assets must be CSS-only");
       const footerVisible=await page.locator(".frost-footer-wish").isVisible();
       assert.equal(footerVisible, theme==="frost", "Winter footer must appear in frost theme only");
+      assert.equal(await page.locator(".frost-footer-branches").count(),0,"Obsolete twig illustration reappeared");
+      assert.equal(await page.locator(".frost-footer-ornament").count(),2,"Expected two silver-snowflake ornaments");
       if(theme==="frost"){
         const panels=await page.evaluate(()=>{
           const group=document.querySelector(".home-categories");

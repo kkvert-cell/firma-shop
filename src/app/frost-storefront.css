@@ -252,7 +252,7 @@ html[data-holiday-theme="frost"] .group-card a:focus-visible {
   outline: 3px solid #3f83a8; outline-offset: 3px;
 }
 
-/* Snowfall reaches the FOOTER: wide frosted card with symmetrical evergreen.
+/* Snowfall reaches the FOOTER: frosted card with silver baubles and snowflakes.
    The greeting is readable text, but completely hidden in non-frost variants. */
 .frost-footer-wish { display: none; }
 html[data-holiday-theme="frost"] .site-footer {
@@ -277,11 +277,13 @@ html[data-holiday-theme="frost"] .frost-footer-wish {
     linear-gradient(108deg, #d5ebf5 0%, #f8fdff 55%, #daedf5 100%);
   box-shadow: 0 6px 23px rgba(35,91,120,.1), inset 0 1px 0 rgba(255,255,255,.9);
 }
-.frost-footer-branches {
-  width: clamp(64px, 11vw, 145px); flex: 0 1 145px; height: auto; max-height: 92px;
+.frost-footer-ornament {
+  display: block;
+  width: clamp(65px, 11vw, 148px); flex: 0 1 148px;
+  height: auto; max-height: 100px;
   pointer-events: none;
 }
-.frost-footer-branches-right { transform: scaleX(-1); }
+.frost-footer-ornament-right { transform: scaleX(-1); }
 .frost-footer-message { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; text-align: center; }
 .frost-footer-label { font-size: .65rem; font-weight: 900; letter-spacing: .14em; color: #3b7b9a; }
 .frost-footer-message strong { color: #15445c; font-size: clamp(.98rem, 2.1vw, 1.35rem); line-height: 1.3; }
@@ -301,12 +303,12 @@ html[data-holiday-theme="frost"] .site-footer nav a:hover { color: #286e91; }
   html[data-holiday-theme="frost"] .home-main .home-block { padding: 12px; }
   html[data-holiday-theme="frost"] .product-detail-page .pdp-extra > section { padding: 12px; }
   html[data-holiday-theme="frost"] .frost-footer-wish { padding: 13px 9px; gap: 6px; margin-bottom: 19px; }
-  .frost-footer-branches { width: 48px; flex-basis: 48px; opacity: .72; }
+  .frost-footer-ornament { width: 54px; flex-basis: 54px; opacity: .92; }
   .frost-footer-message strong { font-size: .98rem; }
   .frost-footer-message > span:last-child { font-size: .74rem; }
 }
 @media (max-width: 359px) {
-  html[data-holiday-theme="frost"] .frost-footer-wish .frost-footer-branches-right { display: none; }
+  html[data-holiday-theme="frost"] .frost-footer-wish .frost-footer-ornament-right { display: none; }
   html[data-holiday-theme="frost"] .frost-footer-wish { gap: 4px; }
   html[data-holiday-theme="frost"] .home-main .home-categories { padding: 7px; }
 }
