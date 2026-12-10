@@ -24,6 +24,9 @@ permissions:
   contents: read
 jobs:
   staging-live:
+    # Only preview deployment; no production orders or database edits.
+    env:
+      STAGING_PREVIEW_URL: https://design-new-year-2026-variants-firma-shop.kkvert.workers.dev
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -48,6 +51,8 @@ jobs:
           if-no-files-found: ignore
 
   desktop-tablet:
+    env:
+      STAGING_PREVIEW_URL: https://design-new-year-2026-variants-firma-shop.kkvert.workers.dev
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
