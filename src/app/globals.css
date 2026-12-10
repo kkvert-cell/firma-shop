@@ -2326,6 +2326,7 @@ h1, h2, h3 { text-wrap: balance; }
     align-content: center;
     gap: 9px 12px;
     width: 100%;
+    box-sizing: border-box; /* Include padding/border in 100% at 320px. */
     min-height: 0;
     height: auto;
     margin: 12px 0 0;
