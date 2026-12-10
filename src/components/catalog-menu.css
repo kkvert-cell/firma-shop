@@ -231,7 +231,7 @@ html[data-holiday-theme="frost"] .site-header .cat-menu .cat-menu-chev:focus-vis
 @media (max-width: 899px) {
   html[data-holiday-theme="frost"] .site-header .cat-menu .cat-menu-panel {
     border: 0;
-    background: #f5fbff;
+    background: linear-gradient(180deg, #f5fbff, #e7f5fb);
   }
   html[data-holiday-theme="frost"] .site-header .cat-menu .cat-menu-top {
     position: relative;
