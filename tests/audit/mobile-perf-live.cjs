@@ -22,7 +22,12 @@ async function measure(browser, options) {
   const page=await context.newPage();
   const errors=[],failed=[];
   page.on("pageerror", e=>errors.push(e.message.slice(0,180)));
-  page.on("requestfailed", r=>failed.push({type:r.resourceType(),host:new URL(r.url()).hostname,error:r.failure()?.errorText}));
+  page.on("requestfailed", r=>failed.push({
+    type:r.resourceType(),
+    host:new URL(r.url()).hostname,
+    path:new URL(r.url()).pathname.slice(0,180),
+    error:r.failure()?.errorText
+  }));
   await page.addInitScript(()=>{
     const d={lcpMs:null,lcpElement:null,cls:0,longTasks:0};
     window.__firmaLab=d;
@@ -118,6 +123,8 @@ async function measure(browser, options) {
       rewrittenSignedPhotos:rewrites,
       requestFailedCount:failed.length,
       failedTypes:[...new Set(failed.map(f=>f.type+":"+f.host))].slice(0,8),
+      // Request query strings are deliberately omitted (no customer data in logs).
+      failedDetails:failed.slice(0,30).map(f=>({type:f.type,host:f.host,path:f.path,error:f.error})),
       jsErrors:errors.slice(0,6)
     });
     assert(entry.documentWidth<=entry.viewportWidth+1,key+": horizontal overflow");

@@ -1332,8 +1332,8 @@ h1, h2, h3 { text-wrap: balance; }
 .home-featured .product-grid { margin-top: 0; }
 .home-featured .product-card { min-width: 0; }
 .home-main .home-featured { margin-top: 36px; }
-/* Keep mobile header search, hide redundant hero search on small screens. */
-@media (max-width: 719px) {
+/* Keep mobile/tablet header search, hide redundant hero search below desktop. */
+@media (max-width: 1023px) {
   .home-main .hero-banner .search-bar { display: none; }
   .home-main .hero-banner-body { padding-bottom: 18px; }
   .home-main .hero-lead { margin-bottom: 12px; }

@@ -99,7 +99,7 @@ async function request(path, options={}) {
         const headerSearchVisible = await page.locator(".header-search").first().isVisible();
         const heroSearchVisible = await page.locator(".hero-banner .search-bar").first().isVisible();
         assert(headerSearchVisible, "Header search must be visible at " + width);
-        if (width === 390) assert(!heroSearchVisible, "Duplicate hero search must be hidden on mobile");
+        if (width <= 768) assert(!heroSearchVisible, "Duplicate hero search must be hidden on mobile and tablet");
         if (width === 1440) assert(heroSearchVisible, "Desktop hero search must remain visible");
         const imageAudit = await loadVisibleImages(page);
         // Signed Prom originals must use reduced copies while the CDN is healthy.
