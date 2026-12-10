@@ -1,0 +1,32 @@
+name: Preview mobile 4G performance audit (read only)
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'tests/audit/mobile-perf-live.cjs'
+      - '.github/workflows/mobile-perf-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mobile-lab:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Install Playwright Chromium
+        run: |
+          npm install --no-save --package-lock=false playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Audit isolated Preview on synthetic mobile 4G
+        run: node tests/audit/mobile-perf-live.cjs
+      - name: Save mobile metrics and first-screen screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: staging-mobile-4g-perf
+          path: test-results/mobile-perf/
+          if-no-files-found: ignore
