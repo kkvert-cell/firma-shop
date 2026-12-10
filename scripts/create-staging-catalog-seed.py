@@ -54,16 +54,33 @@ def quotejson(rows):
     assert "$firma_data$" not in txt
     return "$firma_data$"+txt+"$firma_data$"
 
-req=urllib.request.Request(URL,headers={"User-Agent":"Mozilla/5.0 (compatible; FirmashopStagingPreview/1.0; read-only)"})
-with urllib.request.urlopen(req,timeout=40) as resp:
-    if resp.status != 200:
-        raise RuntimeError("Public Merchant XML HTTP status: "+str(resp.status))
-    raw = resp.read(35 * 1024 * 1024 + 1)
-    if len(raw) > 35*1024*1024: raise RuntimeError("Merchant XML too large, refusing")
-    if "xml" not in resp.headers.get("Content-Type","").lower() and not raw.lstrip().startswith(b"<?xml"):
-        raise RuntimeError("Feed is not XML (perhaps Cloudflare challenge)")
-
-root=ET.fromstring(raw)
+# Network/edge resets may truncate a valid HTTP 200 feed. Retry only read-only
+# downloads and XML parsing; never import a partial file into staging.
+import time
+MAX_FEED_BYTES = 35 * 1024 * 1024
+root = None
+for attempt in range(3):
+    try:
+        req=urllib.request.Request(URL,headers={
+            "User-Agent":"Mozilla/5.0 (compatible; FirmashopStagingPreview/1.0; read-only)",
+            "Cache-Control":"no-cache",
+        })
+        with urllib.request.urlopen(req,timeout=40) as resp:
+            if resp.status != 200:
+                raise RuntimeError("Public Merchant XML HTTP status: "+str(resp.status))
+            raw=resp.read(MAX_FEED_BYTES + 1)
+            if len(raw)>MAX_FEED_BYTES:
+                raise RuntimeError("Merchant XML too large, refusing")
+            if "xml" not in resp.headers.get("Content-Type","").lower() and not raw.lstrip().startswith(b"<?xml"):
+                raise RuntimeError("Feed is not XML (perhaps Cloudflare challenge)")
+        root=ET.fromstring(raw)
+        break
+    except (ET.ParseError, OSError) as exc:
+        if attempt==2:
+            raise RuntimeError("Public Merchant XML remains truncated/unreachable after 3 attempts") from exc
+        print("Feed download/parse retry " + str(attempt+1) + "/3: " + type(exc).__name__, file=sys.stderr)
+        time.sleep(2 * (attempt + 1))
+assert root is not None
 all_items=root.findall(".//item")
 pool=[]
 seen=set()
