@@ -1,0 +1,54 @@
+name: PR18 dependency security audit (read-only)
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/pr18-dependency-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Audit locked dependencies without installing or updating
+        shell: bash
+        run: |
+          mkdir -p audit-results
+          set +e
+          npm audit --package-lock-only --json > audit-results/all.json
+          all_exit=$?
+          npm audit --package-lock-only --omit=dev --json > audit-results/production.json
+          prod_exit=$?
+          set -e
+          echo "Full audit exit code: $all_exit"
+          echo "Production dependency audit exit code: $prod_exit"
+          node - <<'NODE'
+          const fs = require('node:fs');
+          for (const name of ['all', 'production']) {
+            const data = JSON.parse(fs.readFileSync('audit-results/' + name + '.json', 'utf8'));
+            const vulnerabilities = data.vulnerabilities || {};
+            console.log(name + ' audit: ' + JSON.stringify({
+              metadata: data.metadata?.vulnerabilities,
+              packages: Object.entries(vulnerabilities).map(([pkg, v]) => ({
+                name: pkg, severity: v.severity, isDirect: v.isDirect,
+                via: v.via, effects: v.effects, range: v.range, fixAvailable: v.fixAvailable
+              }))
+            }));
+            if (data.error) { console.error(name + ' audit failed:', data.error); process.exitCode = 1; }
+          }
+          NODE
+      - name: Upload audit reports (no secrets)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr18-dependency-audit
+          path: audit-results/*.json
+          if-no-files-found: error
