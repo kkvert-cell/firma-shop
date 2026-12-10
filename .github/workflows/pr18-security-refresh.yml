@@ -1,0 +1,73 @@
+# One-time candidate refresh on PR #18 only. Remove after validation.
+name: PR18 security refresh (staging branch only)
+on:
+  push:
+    branches:
+      - integration/responsive-storefront-design-2026-12-08
+    paths:
+      - '.github/workflows/pr18-security-refresh.yml'
+permissions:
+  contents: write
+jobs:
+  safe-security-refresh:
+    if: github.repository == 'kkvert-cell/firma-shop' && github.ref == 'refs/heads/integration/responsive-storefront-design-2026-12-08'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout only PR18 design branch
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: true
+      - name: Set up Node 22
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Generate patched lockfile (no scripts, no deploy)
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = 'refs/heads/integration/responsive-storefront-design-2026-12-08'
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund --save-exact next@16.5.1
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund --save-exact --save-dev @opennextjs/cloudflare@1.20.20 wrangler@4.172.1
+          node - <<'NODE'
+          const p = require('./package.json');
+          for (const [name, actual, expected] of [
+            ['next', p.dependencies.next, '16.5.1'],
+            ['@opennextjs/cloudflare', p.devDependencies['@opennextjs/cloudflare'], '1.20.20'],
+            ['wrangler', p.devDependencies.wrangler, '4.172.1']
+          ]) if (actual !== expected) throw Error(name + ' expected ' + expected + ', got ' + actual);
+          console.log('Pinned audited direct dependency versions:', JSON.stringify({
+            next:p.dependencies.next, opennext:p.devDependencies['@opennextjs/cloudflare'],
+            wrangler:p.devDependencies.wrangler
+          }));
+          NODE
+          git diff --check
+          git diff --stat -- package.json package-lock.json
+      - name: Clean install and verify new security state
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci --no-fund --no-audit
+          npm audit --omit=dev --audit-level=low
+          npm audit --audit-level=high
+      - name: Build and typecheck patched Cloudflare Worker without deploy
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx tsc --noEmit
+          npm run build:worker
+          npx wrangler deploy --dry-run --outdir .pr18-security-dry-run
+      - name: Commit only vetted package files to PR18 (never production)
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = 'refs/heads/integration/responsive-storefront-design-2026-12-08'
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- package.json package-lock.json
+          if git diff --staged --quiet; then
+            echo "No dependency changes to commit"
+            exit 0
+          fi
+          git commit -m "fix(security): patch Next.js and Cloudflare build dependencies in PR18"
+          git push origin HEAD:refs/heads/integration/responsive-storefront-design-2026-12-08
