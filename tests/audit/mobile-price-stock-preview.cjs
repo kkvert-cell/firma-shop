@@ -35,6 +35,23 @@ fs.mkdirSync(dir,{recursive:true});
        await panel.waitFor({state:"visible",timeout:15000});
        await price.waitFor({state:"visible"});
        await availability.waitFor({state:"visible"});
+       // Preview HTML may reach an edge before the latest CSS asset is ready.
+       // Wait for final computed styling, not just DOM visibility.
+       if(width<=760){
+         const styled=await page.waitForFunction(() => {
+           const el=document.querySelector(".product-detail-page .pdp-purchase-panel");
+           return !!el && getComputedStyle(el).display==="flex";
+         },null,{timeout:16000}).then(()=>true).catch(()=>false);
+         if(!styled){
+           const report=await page.evaluate(()=>({
+             theme:document.documentElement.dataset.holidayTheme,
+             panelDisplay:getComputedStyle(document.querySelector(".pdp-purchase-panel")).display,
+             styleSheets:[...document.styleSheets].map(s=>s.href||"inline"),
+             documentWidth:document.documentElement.scrollWidth,
+           }));
+           throw Error("Mobile CSS not active: "+JSON.stringify(report));
+         }
+       }
        const data=await page.evaluate(()=>{
          const panel=document.querySelector(".product-detail-page .pdp-purchase-panel");
          const price=panel.querySelector(".pdp-price-main");
