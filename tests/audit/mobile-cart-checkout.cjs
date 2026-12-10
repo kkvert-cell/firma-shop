@@ -83,6 +83,9 @@ async function previewCart(page,width){
   await page.waitForFunction(v=>Number(document.querySelector('.cart-line .qty .data')?.textContent?.trim())===v,old+1);
   await page.getByRole('button',{name:'Менше'}).first().click();
   await page.waitForFunction(v=>Number(document.querySelector('.cart-line .qty .data')?.textContent?.trim())===v,old);
+  // PR #18 already contains the responsive cart; do not duplicate its DOM wrappers.
+  const cartIntegrated=await page.locator('.cart-page.mobile-cart-layout .cart-line-actions').count()>0;
+  if(!cartIntegrated){
   await page.addStyleTag({content:newCSS});
   await page.evaluate(()=>{
     const layout=document.querySelector('.cart-page');layout.classList.add('mobile-cart-layout');
@@ -96,6 +99,7 @@ async function previewCart(page,width){
       qty.replaceWith(footer);footer.append(qty,total);
     }
   });
+  }
   const after=await snap(page,'cart-after',width);
   if(after.documentWidth>width)throw Error('Cart horizontal overflow '+JSON.stringify(after));
   if(width<=900){
@@ -116,6 +120,10 @@ async function previewCheckout(page,width){
   await page.locator('.checkout-form input[name="payment"]').last().count(); // Payment method list is still rendered.
   await page.waitForTimeout(200);
   const before=await snap(page,'checkout-before',width);
+  // Live checkout already has its own React summary-toggle and collapse state.
+  // Reinjecting the obsolete button would create a duplicate accessible control.
+  const checkoutIntegrated=await page.locator('.checkout-layout.mobile-checkout-layout .checkout-summary-toggle').count()>0;
+  if(!checkoutIntegrated){
   await page.addStyleTag({content:newCSS});
   await page.evaluate(()=>{
     const layout=document.querySelector('.checkout-layout');
@@ -136,6 +144,7 @@ async function previewCheckout(page,width){
     });
     list.before(toggle);
   });
+  }
   const after=await snap(page,'checkout-after',width);
   if(after.documentWidth>width)throw Error('Checkout horizontal overflow '+JSON.stringify(after));
   if(after.payments<2||after.courierOptions!==2)throw Error('Payment or shipping choices missing');
