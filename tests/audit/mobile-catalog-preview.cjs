@@ -23,8 +23,12 @@ async function inspect(browser,width) {
   // Wait for Next.js hydration to finish before manipulating its DOM for this preview.
   await page.waitForLoadState('networkidle',{timeout:10000}).catch(()=>{});
   await page.waitForTimeout(850);
-  await page.addStyleTag({content:candidateCSS});
-  await page.evaluate(()=>{
+  // PR #18 already ships the responsive subnav. Keep its real React controls:
+  // only inject the old experimental DOM for a legacy production page.
+  const modern = await page.locator("nav.category-subnav").count() > 0;
+  if (!modern) {
+    await page.addStyleTag({content:candidateCSS});
+    await page.evaluate(()=>{
     const old=document.querySelector('nav.sub-tiles');
     if(!old)throw Error('No subcategory list on live page');
     const nav=document.createElement('nav');
@@ -49,7 +53,8 @@ async function inspect(browser,width) {
     }
     old.replaceWith(nav);
    document.querySelector('.catalog-layout')?.classList.add('category-catalog-layout');
-  });
+    });
+  }
   await page.waitForTimeout(400);
   async function metrics() {
     return await page.evaluate(()=>{
@@ -57,11 +62,14 @@ async function inspect(browser,width) {
       const grid=document.querySelector('.catalog-layout .product-grid');
       const section=document.querySelector('.catalog-layout > section');
       const button=document.querySelector('.category-subnav-toggle');
+      const desktopButton=document.querySelector('.catalog-sub-toggle');
       const r=grid?.getBoundingClientRect();
       return {vp:innerWidth,documentW:document.documentElement.scrollWidth,
         links:links.length,visibleLinks:links.filter(el=>getComputedStyle(el).display!=='none').length,
         buttonVisible:button&&getComputedStyle(button).display!=='none',
         buttonExpanded:button?.getAttribute('aria-expanded'),
+        desktopButtonVisible:!!desktopButton&&getComputedStyle(desktopButton).display!=='none',
+        desktopButtonExpanded:desktopButton?.getAttribute('aria-expanded'),
         productY: r ? Math.round(r.top+scrollY) : null,
         productGridW:r?Math.round(r.width):null,
         sectionW:section?Math.round(section.getBoundingClientRect().width):null,
@@ -75,8 +83,11 @@ async function inspect(browser,width) {
    if(initial.documentW>width)throw Error('Overflow '+JSON.stringify(initial));
    if(initial.productGridW>initial.sectionW+1)throw Error('Products too wide '+JSON.stringify(initial));
    if(initial.links>6 && !initial.buttonVisible)throw Error('Missing mobile toggle: '+JSON.stringify(initial));
+  } else if(modern && width>=1024 && initial.links>8) {
+   if(initial.visibleLinks!==8||!initial.desktopButtonVisible||initial.buttonVisible)
+     throw Error('Current desktop subnav visibility failed '+JSON.stringify(initial));
   } else {
-   if(initial.visibleLinks!==initial.links||initial.buttonVisible)throw Error('Desktop changed '+JSON.stringify(initial));
+   if(initial.visibleLinks!==initial.links||initial.buttonVisible)throw Error('Desktop/tablet changed '+JSON.stringify(initial));
   }
   await page.screenshot({path:'test-results/mobile-catalog/'+width+'-first.png'});
   let openState=null, closedState=null;
@@ -94,7 +105,20 @@ async function inspect(browser,width) {
     await page.screenshot({path:'test-results/mobile-catalog/390-products.png'});
    }
   }
-  const result={width,initial,open:openState,closed:closedState};
+  // The current desktop design deliberately shows eight links initially,
+  // expanding the rest using a separate React control at >=1024px.
+  let desktopExpanded=null,desktopCollapsed=null;
+  if(modern && width>=1024 && initial.links>8) {
+    await page.locator('.catalog-sub-toggle').click();
+    desktopExpanded=await metrics();
+    if(desktopExpanded.visibleLinks!==desktopExpanded.links||desktopExpanded.desktopButtonExpanded!=='true')
+      throw Error('Desktop expand failed '+JSON.stringify(desktopExpanded));
+    await page.locator('.catalog-sub-toggle').click();
+    desktopCollapsed=await metrics();
+    if(desktopCollapsed.visibleLinks!==8||desktopCollapsed.desktopButtonExpanded!=='false')
+      throw Error('Desktop collapse failed '+JSON.stringify(desktopCollapsed));
+  }
+  const result={width,modern,initial,open:openState,closed:closedState,desktopExpanded,desktopCollapsed};
   report.push(result);
   console.log('LAYOUT '+JSON.stringify(result));
  } finally {await context.close();}

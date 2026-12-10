@@ -1,0 +1,64 @@
+name: Winter storefront release guard (selected design only)
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/app/layout.tsx'
+      - 'src/app/winter-season.css'
+      - 'src/app/frost-storefront.css'
+      - 'src/lib/winter-season.ts'
+      - 'src/components/WinterRibbon.tsx'
+      - 'src/components/FrostFooterOrnament.tsx'
+      - 'src/components/SiteFooter.tsx'
+      - 'tests/holiday/winter-release.cjs'
+      - '.github/workflows/winter-release-ci.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    if: github.head_ref == 'design/new-year-2026-variants'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --no-fund
+      - run: npx tsc --noEmit
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npm run build:worker
+  holiday-ui:
+    if: github.head_ref == 'design/new-year-2026-variants'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --no-fund
+      - name: Install browser
+        run: |
+          npm install --no-save --package-lock=false playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Validate holiday production markup on 6 widths without orders
+        shell: bash
+        run: |
+          npm run dev -- --hostname 127.0.0.1 > /tmp/firmashop-winter-dev.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          for i in $(seq 1 45); do
+            if curl -sf http://127.0.0.1:3000/cart >/dev/null; then break; fi
+            sleep 2
+          done
+          node tests/holiday/winter-release.cjs || { tail -100 /tmp/firmashop-winter-dev.log; exit 1; }
+      - name: Save screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: winter-release-validation
+          path: test-results/winter-release/
+          if-no-files-found: ignore

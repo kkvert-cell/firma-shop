@@ -5,7 +5,10 @@ const { chromium } = require("playwright");
 const { waitForMatchingPreview } = require("./preview-ready.cjs");
 const fs = require("node:fs");
 const assert = require("node:assert/strict");
-const BASE = "https://integration-responsive-storefront-design-2026-12-08-firma-shop.kkvert.workers.dev";
+// The same read-only suite checks the active PR Preview; original PR18 URL is
+// preserved for manual legacy runs, but the PR19 workflow injects its own URL.
+const BASE = process.env.STAGING_PREVIEW_URL || "https://integration-responsive-storefront-design-2026-12-08-firma-shop.kkvert.workers.dev";
+if (!/^https:\/\/[a-z0-9.-]+\.workers\.dev\/?$/i.test(BASE)) throw Error("Unsafe staging Preview host");
 const OUT = "test-results/staging-live/interactions";
 fs.mkdirSync(OUT, { recursive: true });
 const report = { timestamp: new Date().toISOString(), base: BASE, tests: [], errors: [] };

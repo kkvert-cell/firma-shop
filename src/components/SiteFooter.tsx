@@ -1,4 +1,5 @@
 import Link from "next/link";
+import FrostFooterOrnament from "./FrostFooterOrnament";
 import { legalPages } from "@/lib/legal-pages";
 import CopyrightYear from "@/components/CopyrightYear";
 import { SHOP_PHONE, SHOP_PHONE_TEXT, SITE_NAME } from "@/lib/site";
@@ -6,6 +7,16 @@ import { SHOP_PHONE, SHOP_PHONE_TEXT, SITE_NAME } from "@/lib/site";
 export default function SiteFooter() {
   return (
     <footer className="site-footer">
+      {/* Invisible outside the chosen frost concept; no commercial claims or offers. */}
+      <div className="frost-footer-wish">
+        <FrostFooterOrnament side="left" />
+        <div className="frost-footer-message">
+          <span className="frost-footer-label">❄ СВЯТКОВИЙ НАСТРІЙ</span>
+          <strong>З прийдешнім Новим роком та Різдвом!</strong>
+          <span>Нехай у новому році буде більше натхнення, тепла і вдалих проєктів.</span>
+        </div>
+        <FrostFooterOrnament side="right" />
+      </div>
       <div className="footer-brand" aria-hidden="true">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/brand/mark-64.png" width={28} height={28} alt="" />
