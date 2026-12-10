@@ -27,6 +27,9 @@ const loadVisibleImages = async (page) => page.evaluate(async () => {
     pending: pending.length,
     originalFallback: images.filter(img => img.dataset.imageSource === "original").length,
     localPlaceholder: images.filter(img => img.dataset.imageSource === "placeholder").length,
+    resizedProm: images.filter(img => /images\.prom\.ua\/.*\d+_w\d+_h\d+_/.test(img.currentSrc || img.src)).length,
+    signedOriginalFallback: images.filter(img => img.dataset.imageSource === "original"
+      && /^https:\/\/images\.prom\.ua\/[A-Za-z0-9_-]{16,}=\//.test(img.currentSrc || img.src)).length,
     elapsedMs: Math.round(performance.now() - started),
     brokenUrls: broken.slice(0, 5).map(img => img.currentSrc || img.src),
     pendingUrls: pending.slice(0, 5).map(img => img.currentSrc || img.src),
@@ -94,6 +97,15 @@ async function request(path, options={}) {
         assert.equal(await page.locator(".home-main .tick-divider").count(), 0,
           "Homepage must not show dotted section separators");
         const imageAudit = await loadVisibleImages(page);
+        // Signed Prom originals must use reduced copies while the CDN is healthy.
+        const signedImageAudit = await page.locator(".home-main img.smart-image").evaluateAll(imgs =>
+          imgs.filter(img => /^https:\/\/images\.prom\.ua\/[A-Za-z0-9_-]{16,}=\//.test(img.getAttribute("src") || ""))
+            .map(img => ({ source: img.dataset.imageSource || "",
+              resized: /_w\d+_h\d+_/.test(img.getAttribute("src") || "") }))
+        );
+        assert(signedImageAudit.length > 0, "Staging homepage must have signed Prom images");
+        assert(signedImageAudit.every(img => img.resized || img.source === "original"),
+          "Signed Prom image not resized: " + JSON.stringify(signedImageAudit));
         const tabletPromos = width === 768 ? await page.locator(".home-main .promo-grid").evaluate(grid => {
           const outer = grid.getBoundingClientRect();
           const items = [...grid.querySelectorAll(".promo")].map(el => el.getBoundingClientRect());
