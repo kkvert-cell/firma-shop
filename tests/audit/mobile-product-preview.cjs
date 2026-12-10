@@ -35,6 +35,10 @@ async function run(browser,width){
  try{
   await visit(page);
   const before=await measurements(page);
+  // The once-experimental product markup is now the production PR #18 layout.
+  // Applying the old DOM transformation again breaks valid breadcrumbs.
+  const integrated=await page.locator('.pdp-breadcrumbs-full').count()>0 && await page.locator('.pdp.pdp-compact-mobile').count()>0;
+  if(!integrated){
   await page.addStyleTag({content:newCSS});
   await page.evaluate(()=>{
    const oldCrumb=document.querySelector('main > .breadcrumbs');
@@ -63,13 +67,14 @@ async function run(browser,width){
    box.insertBefore(controls,benefit);
    benefit.classList.add('pdp-benefits');
   });
+  }
   await page.waitForTimeout(350);
   const after=await measurements(page);
   if(after.buttons!==1)throw Error('Duplicated purchase button');
   if(after.thumbs!==before.thumbs)throw Error('Gallery thumbnails missing');
   if(after.docW>width)throw Error('Horizontal overflow '+JSON.stringify(after));
   if(width<=760){
-   if(!(after.buy.y < before.buy.y-150))throw Error('Button not moved upward enough '+JSON.stringify({before,after}));
+   if(!integrated && !(after.buy.y < before.buy.y-150))throw Error('Button not moved upward enough '+JSON.stringify({before,after}));
    if(!(after.buy.y<after.gallery.y))throw Error('Buy button not above gallery');
    if(!(after.price.y<after.buy.y))throw Error('Price no longer before CTA');
    if(!(after.benefits.y>after.gallery.y))throw Error('Benefits must remain below image');
@@ -81,7 +86,7 @@ async function run(browser,width){
    if(!(after.buy.y>after.price.y))throw Error('Desktop purchase order changed');
   }
   await page.screenshot({path:'test-results/product-mobile/'+width+'-product.png'});
-  const record={width,before,after,improvement:before.buy.y-after.buy.y};
+  const record={width,integrated,before,after,improvement:before.buy.y-after.buy.y};
   records.push(record);console.log('PDP_LAYOUT '+JSON.stringify(record));
  }finally{await context.close();}
 }

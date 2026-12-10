@@ -35,7 +35,10 @@ async function run(browser,width){
   await page.waitForLoadState('networkidle',{timeout:10000}).catch(()=>{});
   await page.waitForTimeout(400);
   const before=await metrics(page);
+  // PR #18 is already live: do not inject the old proposed layout a second time.
+  const integrated = await page.locator('.home-desktop-intro > .hero-banner').count()>0 && await page.locator('.home-categories .home-section-heading').count()>0;
   if(width===1440)await page.screenshot({path:'test-results/desktop-home/1440-before.png'});
+  if (!integrated) {
   await page.addStyleTag({content:proposal});
   await page.evaluate(()=>{
     const main=document.querySelector('main');
@@ -61,13 +64,16 @@ async function run(browser,width){
     const link=document.createElement('a');link.className='home-view-all';link.href='/catalog';link.textContent='Увесь каталог →';
     group.append(link);
   });
+  }
   await page.waitForTimeout(300);
   const after=await metrics(page);
   if(after.documentWidth>width)throw Error('Horizontal overflow '+JSON.stringify(after));
   if(after.groupCount!==before.groupCount||after.hiddenCards!==0)throw Error('Group card count/visibility changed '+JSON.stringify(after));
   if(!after.categoryLink)throw Error('Missing full catalog entry link');
   if(width>=1024){
-    if(after.firstCategory.y>=before.firstCategory.y-75)throw Error('Category cards not meaningfully higher '+JSON.stringify({before,after}));
+    if(integrated){
+      if(after.firstCategory.y>after.hero.y+after.hero.h+175)throw Error('Categories too far below hero '+JSON.stringify(after));
+    } else if(after.firstCategory.y>=before.firstCategory.y-75)throw Error('Category cards not meaningfully higher '+JSON.stringify({before,after}));
     if(after.promos.y>after.hero.y+15)throw Error('Service cards not alongside hero');
     if(after.heroSearch.w<250)throw Error('Hero search squeezed');
     if(after.uniqueColumns<Math.min(after.groupCount,4))throw Error('Too few category columns '+JSON.stringify(after));
@@ -75,7 +81,7 @@ async function run(browser,width){
     if(after.promos.y<after.hero.y+after.hero.h-15)throw Error('Mobile vertical layout was changed');
   }
   await page.screenshot({path:'test-results/desktop-home/'+width+'-proposed.png',animations:'disabled'});
-  result.push({width,before,after,categoryRise:before.firstCategory.y-after.firstCategory.y});
+  result.push({width,integrated,before,after,categoryRise:before.firstCategory.y-after.firstCategory.y});
   console.log('HOME_DESKTOP '+JSON.stringify({width,baselineCategoryY:before.firstCategory.y,newCategoryY:after.firstCategory.y,categoryRise:before.firstCategory.y-after.firstCategory.y,heroHeight:after.hero.h,columns:after.uniqueColumns,docW:after.documentWidth}));
  }finally{await ctx.close();}
 }
