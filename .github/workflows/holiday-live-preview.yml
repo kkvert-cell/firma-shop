@@ -1,0 +1,39 @@
+name: New Year live staging Preview audit (no production deploy)
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/app/holiday-preview.css'
+      - 'src/components/HolidayPreview.tsx'
+      - 'src/app/layout.tsx'
+      - 'tests/holiday/**'
+      - '.github/workflows/holiday-live-preview.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  live-preview:
+    if: github.head_ref == 'design/new-year-2026-variants'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      # Stable Cloudflare Workers branch Preview; must verify exact HEAD SHA.
+      HOLIDAY_PREVIEW_URL: https://design-new-year-2026-variants-firma-shop.kkvert.workers.dev
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Install browser for read-only Cloudflare Preview checks
+        run: |
+          npm install --no-save --package-lock=false playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Test exact Preview commit, visual themes, catalog and six widths
+        run: node tests/holiday/holiday-preview-live.cjs
+      - name: Upload actual Preview screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: new-year-live-preview-screenshots
+          path: test-results/holiday-preview-live/
+          if-no-files-found: ignore
