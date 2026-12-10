@@ -1,6 +1,7 @@
 // Read-only visual preview. Inject candidate CSS + matching markup into an
 // isolated browser view of a public product page. Never deploy or order.
 const fs=require('node:fs'),{chromium}=require('playwright');
+const {navigatePublic}=require('./mobile-public-navigation.cjs');
 const site='https://firmashop.com.ua';
 const pagePath='/product/p3132526876-lcr-tester-pintset';
 const stylesheet=fs.readFileSync('src/app/globals.css','utf8');
@@ -10,12 +11,7 @@ const newCSS=stylesheet.slice(marker, stylesheet.indexOf('/* Cart and checkout m
 fs.mkdirSync('test-results/product-mobile',{recursive:true});
 const records=[];
 async function visit(page){
- for(let i=0;i<3;i++){
-  const r=await page.goto(site+pagePath,{waitUntil:'domcontentloaded',timeout:40000});
-  if(r?.status()===200)break;
-  if(i===2)throw Error('HTTP '+r?.status()+' loading product');
-  await page.waitForTimeout(700);
- }
+ await navigatePublic(page,site+pagePath);
  await page.waitForLoadState('networkidle',{timeout:9000}).catch(()=>{});
  await page.waitForTimeout(500);
 }

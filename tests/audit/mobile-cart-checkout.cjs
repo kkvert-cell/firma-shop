@@ -2,6 +2,7 @@
 // Uses one catalog product added to browser-local storage. Never submits orders.
 const fs=require('node:fs');
 const {chromium}=require('playwright');
+const {navigatePublic}=require('./mobile-public-navigation.cjs');
 const origin='https://firmashop.com.ua';
 const css=fs.readFileSync('src/app/globals.css','utf8');
 const marker=css.lastIndexOf('/* Cart and checkout mobile polish');
@@ -10,12 +11,8 @@ const newCSS=css.slice(marker);
 const results=[];
 fs.mkdirSync('test-results/cart-checkout',{recursive:true});
 async function visit(page,path){
-  for(let i=0;i<3;i++){
-    const r=await page.goto(origin+path,{waitUntil:'domcontentloaded',timeout:42000});
-    if(r?.status()===200){await page.waitForTimeout(600);return;}
-    if(i===2)throw Error('HTTP '+r?.status()+' for '+path);
-    await page.waitForTimeout(600);
-  }
+  await navigatePublic(page,origin+path,{timeoutMs:42000});
+  await page.waitForTimeout(600);
 }
 async function seed(page){
   const product='/product/p3132526876-lcr-tester-pintset';

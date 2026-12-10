@@ -3,6 +3,7 @@
 // Does not replace testing a deployed React component after approval.
 const fs = require('node:fs');
 const { chromium } = require('playwright');
+const { navigatePublic } = require('./mobile-public-navigation.cjs');
 const origin = 'https://firmashop.com.ua';
 const category = '/catalog/kontrolno-vymiryuvalnyy-instrument';
 const stylesheet = fs.readFileSync('src/app/globals.css', 'utf8');
@@ -12,12 +13,7 @@ const candidateCSS = stylesheet.slice(pos, stylesheet.indexOf('/* Responsive sto
 fs.mkdirSync('test-results/mobile-catalog', {recursive:true});
 const report = [];
 async function open(page) {
- for(let tries=0;tries<3;tries++) {
-  const response = await page.goto(origin+category,{waitUntil:'domcontentloaded',timeout:40000});
-  if (response?.status()===200) return;
-  if(tries===2) throw Error('HTTP '+response?.status());
-  await page.waitForTimeout(650);
- }
+ await navigatePublic(page,origin+category);
 }
 async function inspect(browser,width) {
  const context=await browser.newContext({viewport:{width,height:850}});

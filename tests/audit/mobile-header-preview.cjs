@@ -1,6 +1,7 @@
 // Read-only preview: inject proposed mobile-header CSS and equivalent markup into
 // an isolated browser view of the current public storefront. Never deploys changes.
 const { chromium }=require('playwright'),fs=require('node:fs');
+const {navigatePublic}=require('./mobile-public-navigation.cjs');
 const origin='https://firmashop.com.ua';
 const stylesheet=fs.readFileSync('src/app/globals.css','utf8');
 const marker=stylesheet.lastIndexOf('/* Responsive storefront header');
@@ -9,12 +10,7 @@ const candidate=stylesheet.slice(marker, stylesheet.indexOf('/* Product purchase
 fs.mkdirSync('test-results/header',{recursive:true});
 const report=[];
 async function open(page){
-  for(let attempt=0;attempt<3;attempt++){
-    const r=await page.goto(origin,{waitUntil:'domcontentloaded',timeout:40000});
-    if(r?.status()===200)break;
-    if(attempt===2) throw Error('HTTP '+r?.status());
-    await page.waitForTimeout(750);
-  }
+  await navigatePublic(page,origin);
   await page.waitForLoadState('networkidle',{timeout:9000}).catch(()=>{});
   await page.waitForTimeout(500);
 }
