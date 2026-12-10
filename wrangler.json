@@ -21,5 +21,23 @@
       "id": "c4ea0499c4424cf78b6c6d0531294eff",
       "localConnectionString": "postgresql://postgres:postgres@127.0.0.1:5432/postgres"
     }
-  ]
+  ],
+  "previews": {
+    "vars": {
+      "FIRMA_PREVIEW": "on",
+      "DB_DRIVER": "hyperdrive",
+      "SYNC_ENABLED": "off",
+      "PAGE_CACHE": "off"
+    },
+    "hyperdrive": [
+      {
+        "binding": "HYPERDRIVE",
+        "id": "066ad4b662864696b6e5bcd9fe93c2a9"
+      }
+    ],
+    "observability": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    }
+  }
 }

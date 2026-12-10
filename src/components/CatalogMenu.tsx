@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import MenuIcon from "./MenuIcon";
 import SmartImage from "./SmartImage";
 import { thumb } from "@/lib/image";
@@ -14,7 +14,13 @@ export type MenuGroup = { id: string; name: string; slug: string; n: number; ima
 
 // Мініатюра підгрупи: фото товару цієї підгрупи (лінива загрузка), а якщо фото немає — значок за назвою
 function Thumb({ c, size }: { c: MenuChild; size: number }) {
-  return c.image ? <SmartImage src={thumb(c.image, 120)} fallback={c.image} alt="" loading="lazy" /> : <MenuIcon name={c.name} size={size} />;
+  return (
+    <span className="cat-menu-thumb-content">
+      {/* Show an immediate icon while the CDN photo loads or if both URLs fail. */}
+      <MenuIcon name={c.name} size={size} />
+      {c.image && <SmartImage src={thumb(c.image, 120)} fallback={c.image} alt="" loading="eager" className="cat-menu-thumb-photo" />}
+    </span>
+  );
 }
 
 const goods = (n: number) => `${n} ${plural(n, ["товар", "товари", "товарів"])}`;
@@ -25,12 +31,43 @@ export default function CatalogMenu({ groups }: { groups: MenuGroup[] }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState<string | null>(null);
-  const close = useCallback(() => setOpen(false), []);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const close = useCallback(() => {
+    setOpen(false);
+    // Return keyboard users to the Catalog button after closing the dialog.
+    requestAnimationFrame(() => triggerRef.current?.focus());
+  }, []);
 
   useEffect(() => setOpen(false), [pathname]);
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
+    const panel = panelRef.current;
+    // On phones focus the visible close control; focusing a group link would
+    // activate and auto-expand its accordion before the shopper chooses it.
+    const initialFocus = window.matchMedia("(min-width: 900px)").matches
+      ? panel?.querySelector<HTMLElement>(".cat-menu-groups a.cat-menu-group")
+      : panel?.querySelector<HTMLElement>(".cat-menu-close");
+    initialFocus?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        close();
+        return;
+      }
+      if (e.key !== "Tab" || !panel) return;
+      // The menu acts as a modal: keep keyboard focus inside until closed.
+      const focusables = Array.from(panel.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      )).filter((el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden");
+      if (focusables.length === 0) return;
+      const first = focusables[0], last = focusables[focusables.length - 1];
+      if (e.shiftKey && (document.activeElement === first || !panel.contains(document.activeElement))) {
+        e.preventDefault(); last.focus();
+      } else if (!e.shiftKey && (document.activeElement === last || !panel.contains(document.activeElement))) {
+        e.preventDefault(); first.focus();
+      }
+    };
     document.addEventListener("keydown", onKey);
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -45,14 +82,14 @@ export default function CatalogMenu({ groups }: { groups: MenuGroup[] }) {
 
   return (
     <div className="cat-menu">
-      <button type="button" className="cat-menu-btn" aria-expanded={open} aria-controls="cat-menu-panel" onClick={() => setOpen((v) => !v)}>
+      <button ref={triggerRef} type="button" className="cat-menu-btn" aria-label="Каталог" aria-expanded={open} aria-controls="cat-menu-panel" onClick={() => setOpen((v) => !v)}>
         <span className="cat-menu-burger" aria-hidden="true"><i /><i /><i /></span>
-        Каталог
+        <span className="cat-menu-btn-label">Каталог</span>
       </button>
       {open && (
         <>
           <div className="cat-menu-backdrop" onClick={close} />
-          <div id="cat-menu-panel" className="cat-menu-panel" role="dialog" aria-label="Каталог товарів">
+          <div ref={panelRef} id="cat-menu-panel" className="cat-menu-panel" role="dialog" aria-modal="true" aria-label="Каталог товарів">
             <div className="cat-menu-top">
               <strong>Каталог</strong>
               <button type="button" className="cat-menu-close" aria-label="Закрити меню" onClick={close}>✕</button>
@@ -124,7 +161,7 @@ export default function CatalogMenu({ groups }: { groups: MenuGroup[] }) {
                 </div>
               </div>
             </div>
-            <div className="cat-menu-foot"><Link href="/catalog">Усі групи</Link></div>
+            <div className="cat-menu-foot"><span className="cat-menu-count-note">Числа показують товари в наявності</span><Link href="/catalog">Усі групи</Link></div>
           </div>
         </>
       )}

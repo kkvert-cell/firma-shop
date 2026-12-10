@@ -45,7 +45,8 @@ export default async function ProductPage({ params, searchParams }: Props) {
   }
   if (!data) notFound();
 
-  const { product: p, images, related, crumbs } = data;
+  const { product: p, images, attrs, related, crumbs } = data;
+  const specifications = attrs.filter((a) => a.name?.trim() && a.value?.trim());
   const imageUrls = images.map((i) => i.url);
   const discount = p.oldPrice && p.oldPrice > p.price && p.price > 0 ? Math.round((1 - p.price / p.oldPrice) * 100) : 0;
 
@@ -59,22 +60,42 @@ export default async function ProductPage({ params, searchParams }: Props) {
   ];
 
   return (
-    <main>
+    <main className="product-detail-page">
       {ld.map((item, i) => (
         <script key={i} type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(item) }} />
       ))}
-      <Breadcrumbs items={[...crumbs.map((c) => ({ name: c.name, href: `/catalog/${c.slug}` })), { name: p.name }]} />
+      <div className="pdp-breadcrumbs">
+        <div className="pdp-breadcrumbs-full">
+          <Breadcrumbs items={[...crumbs.map((c) => ({ name: c.name, href: "/catalog/" + c.slug })), { name: p.name }]} />
+        </div>
+        <nav className="pdp-breadcrumbs-short breadcrumbs" aria-label="Коротка навігація">
+          <Link href="/">Головна</Link>
+          <span className="sep" aria-hidden="true">/</span>
+          {crumbs.length > 0 ? (
+            <Link href={"/catalog/" + crumbs[crumbs.length - 1].slug} className="pdp-breadcrumbs-parent">
+              {crumbs[crumbs.length - 1].name}
+            </Link>
+          ) : (
+            <span aria-current="page">Товар</span>
+          )}
+        </nav>
+      </div>
 
-      <div className="pdp">
-        <ProductGallery images={imageUrls} name={p.name} />
+      <div className="pdp pdp-compact-mobile">
+        <section className="pdp-gallery-column pdp-media" aria-label="Фотографії товару">
+          <ProductGallery images={imageUrls} name={p.name} />
+        </section>
 
-        <div>
-          <h1 className="heading page-title">{p.name}</h1>
+        <section className="pdp-info pdp-details" aria-label="Інформація та замовлення">
+          <div className="pdp-summary">
+            <p className="pdp-eyebrow">Інформація про товар</p>
+            <h1 className="heading page-title">{p.name}</h1>
           <div className="data muted pdp-meta">
             {p.vendorCode && <span>Арт. {p.vendorCode}</span>}
             {p.brand && <span>{p.brand}</span>}
           </div>
 
+          <div className="pdp-purchase-panel">
           <div className="pdp-price">
             {p.price > 0 ? (
               <>
@@ -106,8 +127,11 @@ export default async function ProductPage({ params, searchParams }: Props) {
                 ? `Залишилось ${p.stockQty} шт.`
                 : "В наявності"}
           </p>
+          </div>
+          </div>
 
-          <div className="card buy-box">
+          <div className="card buy-box pdp-buy-box">
+            <div className="pdp-buy-controls">
             <AddToCart
               product={{
                 id: p.id,
@@ -120,19 +144,27 @@ export default async function ProductPage({ params, searchParams }: Props) {
               }}
             />
             <p><WishButton id={p.id} /></p>
-            <ul className="benefits">
-              <li><Icon name="truck" /><span><b>Доставка по Україні</b>Нова пошта або Укрпошта</span></li>
-              <li><Icon name="card" /><span><b>Оплата</b>При отриманні або за реквізитами</span></li>
-              <li><Icon name="return" /><span><b>Повернення</b>14 днів за законом</span></li>
+            </div>
+            <ul className="benefits pdp-benefits">
+              <li><Icon name="truck" /><span><b>Доставка по Україні</b><Link href="/info/delivery-and-payment">Нова пошта або Укрпошта →</Link></span></li>
+              <li><Icon name="card" /><span><b>Оплата</b><Link href="/info/delivery-and-payment">При отриманні або за реквізитами →</Link></span></li>
+              <li><Icon name="return" /><span><b>Повернення та обмін</b><Link href="/info/returns">Умови повернення →</Link></span></li>
               <li><Icon name="phone" /><span><b>Консультація</b><a href={`tel:${SHOP_PHONE}`} className="data">{SHOP_PHONE_TEXT}</a></span></li>
             </ul>
           </div>
-        </div>
+          {(p.description || specifications.length > 0) && (
+            <nav className="pdp-jump-links" aria-label="Розділи товару">
+              {p.description && <a href="#product-description">Опис ↓</a>}
+              {specifications.length > 0 && <a href="#product-specifications">Характеристики ↓</a>}
+            </nav>
+          )}
+        </section>
       </div>
 
+      <div className="pdp-extra">
       {p.description && (
-        <section className="pdp-description">
-          <h2 className="heading section-title">Опис</h2>
+        <section id="product-description" className="pdp-description">
+          <h2 className="heading section-title">Опис товару</h2>
           <RichText text={p.description} />
           {debugText && (
             <pre style={{ whiteSpace: "pre-wrap", fontSize: 12 }}>
@@ -144,10 +176,32 @@ export default async function ProductPage({ params, searchParams }: Props) {
         </section>
       )}
 
+      {specifications.length > 0 && (
+        <section id="product-specifications" className="pdp-specifications">
+          <h2 className="heading section-title">Характеристики</h2>
+          <table className="specs pdp-specs-table">
+            <tbody>
+              {specifications.map((a, i) => (
+                <tr key={`${a.name}-${i}`}>
+                  <th scope="row">{a.name}{a.unit ? `, ${a.unit}` : ""}</th>
+                  <td>{a.value}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
+      </div>
+
       {related.length > 0 && (
-        <section>
-          <div className="tick-divider" style={{ margin: "var(--space-8) 0 var(--space-4)" }} />
-          <h2 className="heading section-title">Схожі товари</h2>
+        <section className="pdp-related">
+          <div className="pdp-related-header">
+            <div>
+              <p className="pdp-eyebrow">Може зацікавити</p>
+              <h2 className="heading section-title">Схожі товари</h2>
+            </div>
+            {crumbs.length > 0 && <Link href={`/catalog/${crumbs[crumbs.length - 1].slug}`} className="pdp-related-all">Повернутися до категорії →</Link>}
+          </div>
           <div className="product-grid">
             {related.map((r) => <ProductCard key={r.id} p={r} />)}
           </div>

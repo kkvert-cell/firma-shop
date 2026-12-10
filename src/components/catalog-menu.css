@@ -24,6 +24,28 @@
 .site-header .cat-menu .cat-menu-kid-name { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.25; font-size: var(--text-sm); font-weight: 600; }
 .site-header .cat-menu .cat-menu-kids a:hover { text-decoration: none; background: var(--color-tint-2); }
 
+/* An SVG remains visible until each real subgroup photo finishes loading.
+   Especially useful on slow mobile connections and when a Prom thumbnail fails. */
+.site-header .cat-menu .cat-menu-thumb-content {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  color: var(--color-link);
+  background: var(--color-tint);
+}
+.site-header .cat-menu .cat-menu-kid-img img.cat-menu-thumb-photo,
+.site-header .cat-menu .cat-menu-tile-img img.cat-menu-thumb-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+  background: transparent;
+}
+
 /* Права панель відображається лише на комп'ютері */
 .site-header .cat-menu .cat-menu-sub { display: none; }
 
@@ -58,7 +80,7 @@
   .site-header .cat-menu .cat-menu-tile:hover { border-color: var(--color-navy); box-shadow: 0 4px 12px rgba(19, 50, 73, 0.12); transform: translateY(-1px); text-decoration: none; }
   .site-header .cat-menu .cat-menu-tile-img { width: 44px; height: 44px; border-radius: 10px; transition: border-color 0.15s; }
   .site-header .cat-menu .cat-menu-tile:hover .cat-menu-tile-img { border-color: var(--color-navy); }
-  .site-header .cat-menu .cat-menu-tile-name { flex: 1; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-width: 0; font-size: var(--text-sm); font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+  .site-header .cat-menu .cat-menu-tile-name { flex: 1; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; min-width: 0; font-size: var(--text-sm); font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -67,3 +89,7 @@
   .site-header .cat-menu .cat-menu-ico,
   .site-header .cat-menu .cat-menu-tile { transition: none; }
 }
+
+/* Пояснення лічильників у меню: це наявні товари, а не вся видача категорії. */
+.site-header .cat-menu .cat-menu-foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 16px; }
+.site-header .cat-menu .cat-menu-count-note { font-size: var(--text-xs); color: var(--color-ink-muted); line-height: 1.4; }

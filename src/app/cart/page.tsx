@@ -35,8 +35,8 @@ export default function CartPage() {
         <p key={i} className="notice">{n}</p>
       ))}
 
-      <div className="cart-page">
-        <div>
+      <div className="cart-page mobile-cart-layout">
+        <div className="cart-items">
           {view.map((l) => (
             <div key={l.id} className="card cart-line">
               <div className="cart-line-img">
@@ -47,18 +47,20 @@ export default function CartPage() {
                 {!l.available && <div className="stock-out">Не можна замовити: {l.reason}. Приберіть товар з кошика.</div>}
                 <div className="data muted">{formatPrice(l.price)} ₴ / шт.</div>
               </div>
-              <div className="qty" aria-label="Кількість">
-                <button type="button" onClick={() => setQty(l.id, l.qty - 1)} disabled={l.qty <= 1} aria-label="Менше">−</button>
-                <span className="data">{l.qty}</span>
-                <button type="button" onClick={() => setQty(l.id, l.qty + 1)} disabled={l.qty >= l.max} aria-label="Більше">+</button>
+              <div className="cart-line-actions">
+                <div className="qty" aria-label="Кількість">
+                  <button type="button" onClick={() => setQty(l.id, l.qty - 1)} disabled={l.qty <= 1} aria-label="Менше">−</button>
+                  <span className="data">{l.qty}</span>
+                  <button type="button" onClick={() => setQty(l.id, l.qty + 1)} disabled={l.qty >= l.max} aria-label="Більше">+</button>
+                </div>
+                <div className="price data cart-line-total">{formatPrice(l.price * l.qty)} ₴</div>
               </div>
-              <div className="price data cart-line-total">{formatPrice(l.price * l.qty)} ₴</div>
               <button type="button" className="cart-remove" onClick={() => remove(l.id)} aria-label={`Прибрати «${l.name}»`}>✕</button>
             </div>
           ))}
         </div>
 
-        <aside className="card cart-summary">
+        <aside className="card cart-summary cart-main-summary">
           <div className="cart-sum-row">
             <span>Разом</span>
             <span className="price data">{formatPrice(total)} ₴</span>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" role="img" aria-label="Фото тимчасово недоступне">
+  <rect width="320" height="240" fill="#F4F7FA"/>
+  <rect x="105" y="61" width="110" height="85" rx="13" fill="#E5ECF2" stroke="#C3D1DD" stroke-width="3"/>
+  <circle cx="179" cy="87" r="12" fill="#CAD7E2"/>
+  <path d="M115 132l32-35 22 23 15-14 21 26" fill="none" stroke="#A7BCCF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M137 159h46" stroke="#CBD6E0" stroke-linecap="round" stroke-width="5"/>
+</svg>

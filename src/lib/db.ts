@@ -61,14 +61,43 @@ function pgRunner(config: () => ClientConfig): Sql {
   const exec = async (text: string, params: unknown[] | undefined): Promise<Rows> => {
     await acquire();
     let client: PgClientType | undefined;
+    let phase: "connect" | "query" | "cleanup" = "connect";
     try {
       // Клиент создаётся внутри try: если конструктор бросит исключение (например, неверная строка подключения),
       // слот всё равно освободится, иначе после нескольких таких сбоев все запросы встали бы в очередь навсегда
       client = new Client(config());
+      // node-postgres emits socket errors as events, sometimes outside connect/query promises.
+      // Handle them to avoid an unhandled EventEmitter 'error' and log only safe diagnostics:
+      // never log connection strings, SQL texts, parameter values or customer data.
+      client.on("error", (err: Error & { code?: string }) => {
+        const code = typeof err.code === "string" && /^[A-Z0-9_]{1,20}$/.test(err.code) ? err.code : "UNKNOWN";
+        if (phase === "cleanup") {
+          // Hyperdrive/Cloudflare may emit a socket error while client.end() is
+          // closing an ALREADY successful query. This is not evidence that the
+          // database read failed: marking dbHealth here turns valid HTML into 503.
+          // Connect/query failures remain fatal and are caught by exec() below.
+          console.warn("[firma-db] pg socket cleanup event", { phase, code });
+          return;
+        }
+        markDbError();
+        console.error("[firma-db] pg client socket error", { phase, code });
+      });
       await client.connect();
+      phase = "query";
       const r = await client.query(text, params as unknown[]);
       return Array.isArray(r) ? (r[r.length - 1]?.rows ?? []) : r.rows; // несколько команд в одном запросе — результат последней
+    } catch (err) {
+      markDbError();
+      const code = typeof (err as { code?: unknown })?.code === "string"
+        && /^[A-Z0-9_]{1,20}$/.test((err as { code: string }).code)
+        ? (err as { code: string }).code : "UNKNOWN";
+      console.error("[firma-db] pg operation failed", { phase, code });
+      throw err;
     } finally {
+      phase = "cleanup";
+      // Keep existing connection lifecycle unchanged in this diagnostic-only PR.
+      // Cloudflare suggests per-invocation clients without end() for Hyperdrive;
+      // changing that requires request-scoped pooling to stay within socket limits.
       await client?.end().catch(() => undefined);
       release();
     }
@@ -120,7 +149,9 @@ function watched(sql: Sql): Sql {
 
 export function getSql() {
   try {
-    return watched(createDriver(process.env.DB_DRIVER || "neon"));
+    const runtimeDriver = workerEnv().DB_DRIVER;
+    // Preview must use the explicit runtime binding, not a build-time DATABASE_URL or old Neon fallback.
+    return watched(createDriver(typeof runtimeDriver === "string" ? runtimeDriver : (process.env.DB_DRIVER || "neon")));
   } catch (e) {
     // Не удалось даже создать подключение (нет привязки HYPERDRIVE, нет DATABASE_URL, неверный DB_DRIVER):
     // это такой же сбой базы, как недоступный Supabase. Вне запроса к сайту (cron, сборка) markDbError ничего не делает.

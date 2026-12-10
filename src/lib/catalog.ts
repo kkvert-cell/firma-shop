@@ -269,7 +269,9 @@ export async function getFacets(run: Run, scopeOrCategoryId: string | Scope): Pr
   const params: unknown[] = [];
   const scope: Scope = typeof scopeOrCategoryId === "string" ? { type: "category", categoryId: scopeOrCategoryId } : scopeOrCategoryId;
   const { cte, where, join } = baseWhere(scope, params);
-  // Фільтри будуємо лише з товарів у наявності: так у списку немає значень від товарів, яких покупець усе одно не купить
+  // Діапазон цін має відображати всі видимі товари, у тому числі тимчасово відсутні.
+  // Бренди та значення характеристик для вибору нижче залишаються лише з товарів у наявності.
+  const priceWhereSql = `WHERE ${where.join(" AND ")}`;
   where.push(`p."isAvailable" = true`);
   const whereSql = `WHERE ${where.join(" AND ")}`;
 
@@ -291,7 +293,7 @@ export async function getFacets(run: Run, scopeOrCategoryId: string | Scope): Pr
       params
     ),
     run(`${cte} SELECT count(*)::int AS n FROM "Product" p ${join} ${whereSql}`, params),
-    run(`${cte} SELECT (min(p.price) FILTER (WHERE p.price > 0))::float8 AS min, max(p.price)::float8 AS max FROM "Product" p ${join} ${whereSql}`, params),
+    run(`${cte} SELECT (min(p.price) FILTER (WHERE p.price > 0))::float8 AS min, max(p.price)::float8 AS max FROM "Product" p ${join} ${priceWhereSql}`, params),
     // Головні групи (лише для підбірок): скільки товарів підбірки в кожній
     scope.type === "collection"
       ? run(
@@ -536,4 +538,20 @@ export async function getHomeCollections(run: Run, limit = 10): Promise<Record<C
     )
   );
   return { sale: results[0] as ProductCardData[], hits: results[1] as ProductCardData[], new: results[2] as ProductCardData[] };
+}
+
+// Honest evergreen products when there are no active homepage collections.
+// Uses the same visibility/stock/price rules as real catalog browsing.
+export async function getAvailableShowcaseProducts(run: Run, limit = 8): Promise<ProductCardData[]> {
+  const safeLimit = Math.max(1, Math.min(12, Math.floor(limit)));
+  const rows = await run(
+    `SELECT ${CARD_COLS}
+       FROM "Product" p
+       WHERE ${SHOWABLE}
+         AND EXISTS (SELECT 1 FROM "ProductImage" im WHERE im."productId" = p.id)
+       ORDER BY p."updatedAt" DESC, p.id ASC
+       LIMIT $1`,
+    [safeLimit],
+  );
+  return rows as ProductCardData[];
 }

@@ -1,13 +1,12 @@
 import RichText from "@/components/RichText";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
-import SmartImage from "@/components/SmartImage";
-import { thumb } from "@/lib/image";
 import type { Metadata } from "next";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import ProductCard from "@/components/ProductCard";
 import Pagination from "@/components/Pagination";
 import FilterPanel from "@/components/FilterPanel";
+import CategorySubcategories from "@/components/CategorySubcategories";
 import { SITE_URL, SITE_NAME, formatPrice, plural } from "@/lib/site";
 import { jsonLd, breadcrumbJsonLd } from "@/lib/seo";
 import {
@@ -91,7 +90,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
 
   // Плашки выбранных фильтров: у каждой — ссылка, которая этот фильтр снимает
   const chips: { label: string; href: string }[] = [];
-  if (lp.filters.inStock) chips.push({ label: "В наявності", href: hrefWith({ ...lp, filters: { ...lp.filters, inStock: false } }) });
+  if (lp.filters.inStock) chips.push({ label: "В наявності", href: hrefWith({ ...lp, page: 1, filters: { ...lp.filters, inStock: false } }) });
   if (lp.filters.priceMin !== null || lp.filters.priceMax !== null) {
     const { priceMin: a, priceMax: b } = lp.filters;
     chips.push({
@@ -102,7 +101,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
   for (const id of lp.filters.brandIds) {
     chips.push({
       label: labels.brands[id] ?? "Бренд",
-      href: hrefWith({ ...lp, filters: { ...lp.filters, brandIds: lp.filters.brandIds.filter((b) => b !== id) } }),
+      href: hrefWith({ ...lp, page: 1, filters: { ...lp.filters, brandIds: lp.filters.brandIds.filter((b) => b !== id) } }),
     });
   }
   for (const [attrId, valueIds] of Object.entries(lp.filters.attrs)) {
@@ -112,7 +111,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
       if (rest.length) attrs[attrId] = rest;
       else delete attrs[attrId];
       const l = labels.values[vid];
-      chips.push({ label: l ? `${l.attr}: ${l.value}` : "Фільтр", href: hrefWith({ ...lp, filters: { ...lp.filters, attrs } }) });
+      chips.push({ label: l ? `${l.attr}: ${l.value}` : "Фільтр", href: hrefWith({ ...lp, page: 1, filters: { ...lp.filters, attrs } }) });
     }
   }
 
@@ -122,7 +121,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
   const shownBrands = new Set(facets.brands.map((b) => b.id));
   const hiddenBrands = lp.filters.brandIds.filter((b) => !shownBrands.has(b));
 
-  const sorts = (Object.keys(SORT_LABELS) as SortKey[]).map((key) => ({ key, href: hrefWith({ ...lp, sort: key }) }));
+  const sorts = (Object.keys(SORT_LABELS) as SortKey[]).map((key) => ({ key, href: hrefWith({ ...lp, sort: key, page: 1 }) }));
   const pageQuery = toQuery(lp);
   const pages = Math.max(1, Math.ceil(list.total / PER_PAGE));
 
@@ -132,36 +131,31 @@ export default async function CategoryPage({ params, searchParams }: Props) {
   ]);
 
   return (
-    <main>
+    <main className="catalog-category-page">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(ld) }} />
       <Breadcrumbs
         items={crumbs.map((c, i) => (i === crumbs.length - 1 ? { name: c.name } : { name: c.name, href: `/catalog/${c.slug}` }))}
       />
 
-      <h1 className="heading page-title">{cat.name}</h1>
-      <p className="muted">
-        {list.total} {plural(list.total, ["товар", "товари", "товарів"])}
-        {!hasActiveFilters(lp) && inStockN > 0 && inStockN < list.total ? ` · у наявності: ${inStockN}` : ""}
-      </p>
+      <header className="catalog-category-heading">
+        <p className="catalog-category-eyebrow">Каталог товарів</p>
+        <h1 className="heading page-title">{cat.name}</h1>
+        <p className="catalog-category-summary muted">
+          {list.total} {plural(list.total, ["товар", "товари", "товарів"])}
+          {!hasActiveFilters(lp) && inStockN > 0 && inStockN < list.total ? ` · у наявності: ${inStockN}` : ""}
+        </p>
+      </header>
 
-      {subs.length > 0 && (
-        <nav className="sub-tiles" aria-label="Підгрупи">
-          {subs.map((s) => (
-            <Link key={s.id} href={`/catalog/${s.slug}`} className="sub-tile">
-              <span className="sub-tile-img">{s.image ? <SmartImage src={thumb(s.image, 120)} fallback={s.image} alt="" /> : null}</span>
-              <span className="sub-tile-name">{s.name}</span>
-              <span className="sub-tile-n">{s.n}</span>
-            </Link>
-          ))}
-        </nav>
-      )}
+      {subs.length > 0 && <CategorySubcategories subs={subs} />}
 
-      <div className="tick-divider" style={{ margin: "var(--space-4) 0" }} />
-
-      <div className="catalog-layout">
-        <aside>
+      <div className="catalog-layout category-catalog-layout">
+        <aside className="catalog-sidebar" aria-label="Параметри відбору товарів">
           <FilterPanel activeCount={chips.length}>
             <form method="get" action={basePath} className="filters-form">
+              <div className="catalog-filter-heading">
+                <h2>Фільтри <span>{chips.length > 0 ? `· ${chips.length}` : ""}</span></h2>
+                {chips.length > 0 && <Link href={lp.sort !== "default" ? `${basePath}?sort=${lp.sort}` : basePath}>Очистити</Link>}
+              </div>
               {lp.sort !== "default" && <input type="hidden" name="sort" value={lp.sort} />}
               {hiddenPairs.map((p) => <input key={p} type="hidden" name="f" value={p} />)}
               {hiddenBrands.map((b) => <input key={b} type="hidden" name="brand" value={b} />)}
@@ -209,20 +203,24 @@ export default async function CategoryPage({ params, searchParams }: Props) {
           </FilterPanel>
         </aside>
 
-        <section>
-          <div className="toolbar">
-            <div className="sort-links">
-              <span className="muted">Сортування:</span>
+        <section className="catalog-results" aria-labelledby="catalog-results-title">
+          <div className="toolbar catalog-toolbar">
+            <div className="catalog-results-title">
+              <h2 id="catalog-results-title">Товари</h2>
+              <span className="muted">{list.total} {plural(list.total, ["товар", "товари", "товарів"])}</span>
+            </div>
+            <nav className="sort-links" aria-label="Сортування товарів">
+              <span className="muted">Сортувати:</span>
               {sorts.map((s) => (
-                <Link key={s.key} href={s.href} className={s.key === lp.sort ? "current" : undefined}>
+                <Link key={s.key} href={s.href} className={s.key === lp.sort ? "current" : undefined} aria-current={s.key === lp.sort ? "page" : undefined}>
                   {SORT_LABELS[s.key]}
                 </Link>
               ))}
-            </div>
+            </nav>
           </div>
 
           {chips.length > 0 && (
-            <div className="active-chips">
+            <div className="active-chips" aria-label="Обрані фільтри">
               {chips.map((c, i) => (
                 <Link key={i} href={c.href} className="chip chip-active" title="Прибрати фільтр">
                   {c.label} <span aria-hidden>✕</span>
@@ -232,8 +230,8 @@ export default async function CategoryPage({ params, searchParams }: Props) {
           )}
 
           {list.items.length > 0 ? (
-            <div className="product-grid">
-              {list.items.map((p) => <ProductCard key={p.id} p={p} />)}
+            <div className="product-grid catalog-product-grid">
+              {list.items.map((p) => <ProductCard key={p.id} p={p} catalog />)}
             </div>
           ) : (
             <p className="empty-state">

@@ -1,0 +1,49 @@
+name: Full responsive design integration - no deploy
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/app/**'
+      - 'src/components/**'
+      - 'src/lib/catalog.ts'
+      - 'tests/integration/responsive-*'
+      - '.github/workflows/responsive-design-integration.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify-combined:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Check merged TypeScript
+        run: npx tsc --noEmit
+      - name: Validate staging Preview isolation (no deploy)
+        run: node tests/unit/preview-config.test.mjs
+      - name: Compile merged Cloudflare Worker (no deploy)
+        run: npm run build:worker
+      - name: Validate deploy bundle (dry-run only)
+        run: npx wrangler deploy --dry-run --outdir test-results/wrangler-dry-run
+      - name: Bundle actual React subcategory and gallery components
+        run: |
+          mkdir -p test-results/responsive-integration
+          ./node_modules/.bin/esbuild tests/integration/responsive-fixtures.tsx --bundle --platform=browser --format=iife --alias:next/link=./tests/integration/responsive-link-stub.tsx --outfile=test-results/responsive-integration/fixtures.js
+      - name: Install Playwright Chromium
+        run: |
+          npm install --no-save --package-lock=false playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Test combined mobile/desktop CSS and actual component interactions
+        run: node tests/integration/responsive-design-browser.cjs
+      - name: Save combined screenshots and results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: responsive-design-integration
+          path: test-results/responsive-integration/
+          if-no-files-found: ignore

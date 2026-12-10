@@ -1,0 +1,70 @@
+name: Live staging Preview smoke (no production deploy)
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'tests/smoke/staging-live.cjs'
+      - 'tests/smoke/staging-interactions.cjs'
+      - 'tests/smoke/staging-desktop-tablet.cjs'
+      # Runtime changes require a real HTTP check of the published staging Preview.
+      - 'src/lib/db.ts'
+      - 'src/lib/db-health.ts'
+      - 'src/lib/page-cache.ts'
+      - 'src/lib/catalog-tree.ts'
+      - 'src/lib/catalog.ts'
+      - 'src/lib/image.ts'
+      - 'src/components/SmartImage.tsx'
+      - 'tests/unit/image.test.mjs'
+      - 'src/app/page.tsx'
+      - 'worker.ts'
+      - 'wrangler.json'
+      - '.github/workflows/staging-live-smoke.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  staging-live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Install Playwright Chromium
+        run: |
+          npm install --no-save --package-lock=false playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Test external staging Preview (READ ONLY)
+        run: node tests/smoke/staging-live.cjs
+      - name: Test staging menu, filters and local cart (NO orders)
+        run: node tests/smoke/staging-interactions.cjs
+      - name: Save read-only Preview report and screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: staging-live-verification
+          path: test-results/staging-live/
+          if-no-files-found: ignore
+
+  desktop-tablet:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Install Playwright Chromium
+        run: |
+          npm install --no-save --package-lock=false playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Test responsive desktop/tablet storefront (NO real orders)
+        run: node tests/smoke/staging-desktop-tablet.cjs
+      - name: Upload desktop/tablet screenshots and geometry report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: staging-desktop-tablet-visual-check
+          path: test-results/staging-live/desktop-tablet/
+          if-no-files-found: ignore
