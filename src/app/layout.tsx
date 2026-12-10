@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import "@fontsource-variable/manrope/index.css";
 import "./globals.css";
-import "./holiday-preview.css";
+import "./winter-season.css";
 import "./frost-storefront.css";
-import HolidayPreview from "@/components/HolidayPreview";
+import WinterRibbon from "@/components/WinterRibbon";
+import { winterThemeActive } from "@/lib/winter-season";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import { SITE_URL } from "@/lib/site";
@@ -29,12 +30,13 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  // Server-rendered, consistent across navigation, expires automatically.
+  const winter = winterThemeActive();
   return (
-    <html lang="uk">
+    <html lang="uk" data-holiday-theme={winter ? "frost" : undefined}>
       <body>
         <SiteHeader />
-        {/* Experimental themes live only on this unmerged test branch. */}
-        <HolidayPreview />
+        {winter && <WinterRibbon />}
         {children}
         <SiteFooter />
       </body>

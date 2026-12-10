@@ -1,0 +1,147 @@
+/* Firma SHOP winter seasonal style. Applied only while the root layout sets
+   html[data-holiday-theme="frost"]. Automatically expires on 15 Jan 2027.
+   No preview switcher, third-party assets, new offers, or DB changes. */
+.holiday-ribbon { position: relative; display: flex; align-items: center; justify-content: center; gap: 15px; padding: 11px 56px 11px 18px; min-height: 48px; color: var(--holiday-ribbon-ink, #fff); background: var(--holiday-ribbon-bg, #1b4559); overflow: hidden; }
+.holiday-ribbon > p { position: relative; z-index: 1; margin: 0; font-size: clamp(.76rem, 1.4vw, .9rem); font-weight: 750; letter-spacing: .005em; text-wrap: balance; }
+.holiday-ribbon a { position: relative; z-index: 1; color: inherit; font-size: .81rem; font-weight: 850; text-underline-offset: 3px; text-decoration: underline; white-space: nowrap; }
+.holiday-ribbon-mark { position: relative; z-index: 1; font-size: 1.45rem; line-height: 1; }
+.holiday-ribbon-sparkles { position: absolute; right: 15px; top: 50%; transform: translateY(-50%); opacity: .7; white-space: nowrap; letter-spacing: 4px; font-size: .77rem; pointer-events: none; }
+html[data-holiday-theme="frost"] body { background: linear-gradient(180deg, var(--holiday-page-top) 0, #fff 470px); }
+html[data-holiday-theme="frost"] .site-header { border-bottom-color: var(--holiday-border); box-shadow: 0 5px 20px rgba(18,43,58,.075); }
+html[data-holiday-theme="frost"] .site-header .brand { text-decoration: none; }
+html[data-holiday-theme="frost"] .home-main .hero-banner { position: relative; isolation: isolate; background: var(--holiday-hero-bg); border: 1px solid var(--holiday-hero-border); }
+html[data-holiday-theme="frost"] .home-main .hero-banner::after { content: var(--holiday-hero-ornament); position: absolute; z-index: 0; right: 16px; top: 18px; color: var(--holiday-ornament-color); font-size: clamp(1.3rem, 3vw, 2.5rem); letter-spacing: .7em; opacity: .48; white-space: nowrap; pointer-events: none; }
+html[data-holiday-theme="frost"] .home-main .hero-banner .hero-banner-body { position: relative; z-index: 1; }
+html[data-holiday-theme="frost"] .home-main .hero-banner h1,
+html[data-holiday-theme="frost"] .home-main .hero-banner .hero-lead { color: #fff; }
+html[data-holiday-theme="frost"] .home-main .hero-banner .eyebrow { color: var(--holiday-hero-eyebrow); }
+html[data-holiday-theme="frost"] .home-main .home-section-kicker { color: var(--holiday-kicker); }
+html[data-holiday-theme="frost"] .home-main .home-section-heading .heading { color: var(--holiday-heading); }
+html[data-holiday-theme="frost"] .home-main .home-categories .group-card,
+html[data-holiday-theme="frost"] .catalog-index-page .group-card,
+html[data-holiday-theme="frost"] .catalog-category-page .catalog-product-grid .product-card { border-color: var(--holiday-border); box-shadow: 0 6px 20px rgba(21, 47, 64, .045); }
+html[data-holiday-theme="frost"] .home-main .home-categories .group-card:hover,
+html[data-holiday-theme="frost"] .catalog-index-page .group-card:hover,
+html[data-holiday-theme="frost"] .catalog-category-page .catalog-product-grid .product-card:hover { border-color: var(--holiday-highlight); box-shadow: 0 8px 24px rgba(21,47,64,.10); }
+html[data-holiday-theme="frost"] .home-main .home-categories .group-card-img,
+html[data-holiday-theme="frost"] .catalog-index-page .group-card-img { background: var(--holiday-card-surface); }
+html[data-holiday-theme="frost"] .home-main .home-view-all { color: var(--holiday-kicker); }
+
+/* 01 · Silver frost — pale blue atmosphere around the brand's navy. */
+html[data-holiday-theme="frost"] {
+  --holiday-ribbon-bg: linear-gradient(105deg, #1d506e 0%, #3b7999 54%, #183f5c 100%);
+  --holiday-ribbon-ink: #fff;
+  --holiday-page-top: #eaf5fc;
+  --holiday-border: #c7dfe9;
+  --holiday-highlight: #4f91ad;
+  --holiday-card-surface: #f0f8fc;
+  --holiday-hero-bg: linear-gradient(115deg, #113950 0%, #275c7e 65%, #366d91 100%);
+  --holiday-hero-border: #6b9fb8;
+  --holiday-hero-ornament: "❄  ✧  ❄";
+  --holiday-ornament-color: #e6f6ff;
+  --holiday-hero-eyebrow: #c6eaf9;
+  --holiday-kicker: #2a6886;
+  --holiday-heading: #1a4259;
+}
+html[data-holiday-theme="frost"] .holiday-ribbon { box-shadow: inset 0 -1px 0 rgba(255,255,255,.24); }
+html[data-holiday-theme="frost"] .home-main .hero-banner { box-shadow: 0 8px 30px rgba(55,111,149,.12); }
+
+
+@media (max-width: 760px) {
+   .holiday-ribbon { gap: 8px; padding: 10px 14px; flex-wrap: wrap; min-height: 48px; }
+   .holiday-ribbon a { font-size: .76rem; }
+   .holiday-ribbon-mark { font-size: 1.1rem; }
+   .holiday-ribbon-sparkles { display: none; }
+ }
+/* Silver frost · festive enhancement, intentionally constrained to frost only.
+   SVG is inline (no additional HTTP requests); decorations ignore pointer input.
+   Keep catalogue prices, photos, forms and calls-to-action completely untouched. */
+html[data-holiday-theme="frost"] .holiday-ribbon {
+  background: linear-gradient(105deg, #143a57 0%, #1b607c 46%, #204766 100%);
+  min-height: 62px;
+  border-bottom: 2px solid rgba(224,246,255,.66);
+  box-shadow: inset 0 -1px 0 #85b8d1, 0 5px 15px rgba(32,81,111,.1);
+  padding-top: 16px;
+}
+.frost-ribbon-garland { pointer-events:none; position:absolute; inset:0 0 auto; width:100%; height:48px; opacity:.85; z-index:0; }
+.frost-ribbon-badge { position:relative; z-index:1; display:inline-flex; align-items:center; flex:0 0 auto; padding:5px 9px; border-radius:999px; border:1px solid rgba(231,249,255,.65); background:rgba(234,247,255,.13); color:#EFFAFF; white-space:nowrap; font-size:.64rem; font-weight:900; letter-spacing:.08em; line-height:1.25; }
+html[data-holiday-theme="frost"] .holiday-ribbon-mark { font-size:1.15rem; color:#E5F8FF; }
+html[data-holiday-theme="frost"] .holiday-ribbon > p { font-size:clamp(.76rem, 1.15vw, .86rem); }
+html[data-holiday-theme="frost"] .holiday-ribbon-sparkles { display:none; }
+html[data-holiday-theme="frost"] .site-header {
+  border-bottom:3px solid #C3E6F4;
+}
+html[data-holiday-theme="frost"] .site-header::after {
+  content:""; position:absolute; bottom:-3px; left:0; right:0; height:3px; pointer-events:none;
+  background:linear-gradient(90deg,#7EB8CE,#E2F7FF 24%,#A1CFDC 55%,#EAFBFF 82%,#85B9D2);
+}
+html[data-holiday-theme="frost"] .home-main .hero-banner {
+  background-image:
+    radial-gradient(circle at 8% 16%,rgba(255,255,255,.5) 0 1px,transparent 2px),
+    radial-gradient(circle at 41% 26%,rgba(255,255,255,.24) 0 2px,transparent 3px),
+    radial-gradient(circle at 67% 78%,rgba(223,248,255,.65) 0 1px,transparent 2px),
+    radial-gradient(circle at 87% 38%,rgba(228,249,255,.5) 0 1px,transparent 2px),
+    linear-gradient(117deg,#103850 0%,#205879 64%,#387d9e 100%);
+  border:1px solid #92CCDE;
+  box-shadow:0 10px 26px rgba(25,93,129,.14), inset 0 0 0 2px rgba(233,252,255,.10);
+}
+html[data-holiday-theme="frost"] .home-main .hero-banner::after { content:none; }
+.frost-hero-scene { display:none; }
+html[data-holiday-theme="frost"] .home-main .hero-banner .frost-hero-scene {
+  display:block;
+  position:absolute; z-index:0; inset:0 0 0 auto;
+  width:min(60%,490px);
+  height:100%; pointer-events:none; overflow:hidden;
+}
+.frost-hero-scene svg { width:100%; height:100%; }
+html[data-holiday-theme="frost"] .home-main .hero-banner .hero-art { opacity:.13; }
+html[data-holiday-theme="frost"] .home-main .hero-banner .hero-banner-body { z-index:1; }
+html[data-holiday-theme="frost"] .home-main .hero-banner .eyebrow::before {
+  content:"✧"; display:inline-block; margin-right:7px; font-size:1.15em; color:#D6F5FF;
+}
+html[data-holiday-theme="frost"] .home-main .home-section-heading .heading::before {
+  content:"❄"; display:inline-block; color:#5F9CB5; font-size:.64em;
+  vertical-align:3px; margin-right:10px; font-weight:500;
+}
+html[data-holiday-theme="frost"] .home-main .home-categories {
+  position:relative;
+  border-radius:20px;
+}
+html[data-holiday-theme="frost"] .home-main .home-categories::before {
+  content:"✧  ❅  ✧"; position:absolute; top:0; right:10px;
+  color:#91BFD2; opacity:.65; pointer-events:none; font-size:.8rem; letter-spacing:.3em;
+}
+html[data-holiday-theme="frost"] .catalog-category-page .catalog-category-heading {
+  border-color:#BDDDEB;
+  background:linear-gradient(116deg,#F0F8FC 0%,#EAF6FB 60%,#D9EBF4 100%);
+}
+html[data-holiday-theme="frost"] .catalog-category-page .catalog-category-heading::after {
+  content:"❄"; color:#8DB9CF; opacity:.75; font-size:1.5rem; float:right; line-height:1;
+}
+html[data-holiday-theme="frost"] .home-main .promo-grid .promo {
+  outline:1px solid rgba(195,226,237,.4);
+  outline-offset:-1px;
+}
+
+/* Gentle sparkle: decorative only, never snowfall covering controls. */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-holiday-theme="frost"] .frost-hero-snow {
+    animation: frost-soft-glimmer 8s ease-in-out infinite alternate;
+    transform-origin:center;
+  }
+  @keyframes frost-soft-glimmer { from{opacity:.46} to{opacity:.87} }
+}
+@media (max-width:760px) {
+  html[data-holiday-theme="frost"] .holiday-ribbon { gap:5px 8px; padding:16px 12px 10px; }
+  html[data-holiday-theme="frost"] .frost-ribbon-badge { font-size:.59rem; padding:4px 7px; }
+  html[data-holiday-theme="frost"] .holiday-ribbon-mark { display:none; }
+  html[data-holiday-theme="frost"] .holiday-ribbon p { flex:1 1 200px; line-height:1.45; }
+  html[data-holiday-theme="frost"] .holiday-ribbon a { margin-left:auto; }
+  .frost-ribbon-garland { height:30px; }
+  html[data-holiday-theme="frost"] .home-main .hero-banner .frost-hero-scene {
+    width:65%; height:48%; top:0; right:-11%; opacity:.68;
+  }
+  html[data-holiday-theme="frost"] .home-main .hero-banner .hero-art { opacity:.15; }
+  html[data-holiday-theme="frost"] .home-main .home-categories::before { right:0; top:2px; letter-spacing:1px; }
+  html[data-holiday-theme="frost"] .catalog-category-page .catalog-category-heading::after { display:none; }
+}
