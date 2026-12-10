@@ -63,6 +63,23 @@ async function ready(){
       assert(result.documentWidth<=width+1,"Horizontal overflow "+JSON.stringify(result));
       assert(result.heroBackground.includes("gradient"),"Seasonal hero style missing");
       assert.equal(result.bannerImages,0,"Seasonal assets must be CSS-only");
+      const footerVisible=await page.locator(".frost-footer-wish").isVisible();
+      assert.equal(footerVisible, theme==="frost", "Winter footer must appear in frost theme only");
+      if(theme==="frost"){
+        const panels=await page.evaluate(()=>{
+          const group=document.querySelector(".home-categories");
+          const sample=document.querySelector(".group-card");
+          const collection=document.querySelector(".hc-col");
+          return {
+            homePanel:getComputedStyle(group).backgroundImage,
+            categoryTile:getComputedStyle(sample).backgroundImage,
+            winterPanelBorders:getComputedStyle(group).borderTopColor,
+            collectionBorder:collection ? getComputedStyle(collection).borderTopColor : null,
+          };
+        });
+        assert(panels.homePanel.includes("gradient"),"Homepage category panel not decorated");
+        assert(panels.categoryTile.includes("gradient"),"Homepage category tile not decorated");
+      }
       if(theme==="frost"){
         assert(await page.locator(".frost-ribbon-garland svg").count()===0 || await page.locator(".frost-ribbon-garland").count()===1,"Frost garland missing");
         assert.equal(await page.locator(".frost-ribbon-badge").count(),1,"Frost holiday badge missing");
@@ -74,21 +91,70 @@ async function ready(){
       if([390,1440].includes(width))await page.screenshot({path:"test-results/holiday-preview-live/"+width+"-"+theme+"-home.png",fullPage:false});
       records.push(result);
     }
+    // After comparison, check the chosen frost theme throughout the store.
+    await page.getByRole("button",{name:/Срібний іній/}).click();
+    assert.equal(await page.locator("html").getAttribute("data-holiday-theme"),"frost");
+    if([390,1440].includes(width)){
+      await page.locator(".home-categories").scrollIntoViewIfNeeded();
+      await page.screenshot({path:"test-results/holiday-preview-live/"+width+"-frost-home-categories.png",fullPage:false});
+      await page.locator(".frost-footer-wish").scrollIntoViewIfNeeded();
+      await page.screenshot({path:"test-results/holiday-preview-live/"+width+"-frost-home-footer.png",fullPage:false});
+    }
     const catalog=await page.goto(origin+"/catalog",{waitUntil:"domcontentloaded",timeout:45000});
     assert.equal(catalog?.status(),200,"Preview catalog unavailable");
     await page.locator(".holiday-preview-shell[data-holiday-ready='true']").waitFor();
-    assert.equal(await page.locator("html").getAttribute("data-holiday-theme"),"lights");
+    assert.equal(await page.locator("html").getAttribute("data-holiday-theme"),"frost");
+    assert(await page.locator(".frost-footer-wish").isVisible(),"Winter footer absent on catalog");
+    const catalogPanel=await page.locator(".catalog-index-heading").evaluate(el=>getComputedStyle(el).backgroundImage);
+    assert(catalogPanel.includes("gradient"),"Catalog heading is not icy");
+    if([390,1440].includes(width)){
+      await page.screenshot({path:"test-results/holiday-preview-live/"+width+"-frost-catalog.png",fullPage:false});
+    }
     const links=await page.locator(".group-card-main").evaluateAll(nodes=>nodes.map(n=>new URL(n.href).pathname));
     assert(links.length>=2,"Catalog category links missing");
     const category=await page.goto(origin+links[0],{waitUntil:"domcontentloaded",timeout:45000});
     assert.equal(category?.status(),200,"Category must open");
     const dims=await page.evaluate(()=>({viewport:innerWidth,width:document.documentElement.scrollWidth}));
     assert(dims.width<=width+1,"Category overflow "+JSON.stringify(dims));
-    if([390,1440].includes(width))await page.screenshot({path:"test-results/holiday-preview-live/"+width+"-category.png",fullPage:false});
+    assert(await page.locator(".frost-footer-wish").isVisible(),"Winter footer absent on category");
+    const resultsPanel=await page.locator(".catalog-results").evaluate(el=>getComputedStyle(el).backgroundImage);
+    assert(resultsPanel.includes("gradient"),"Category products area is not frosted");
+    if([390,1440].includes(width))await page.screenshot({path:"test-results/holiday-preview-live/"+width+"-frost-category.png",fullPage:false});
+
+    // Live search and product detail use real staging demo data; do not submit.
+    const search=await page.goto(origin+"/search?q=ANENG",{waitUntil:"domcontentloaded",timeout:45000});
+    assert.equal(search?.status(),200,"Staging search unavailable");
+    await page.locator(".holiday-preview-shell[data-holiday-ready='true']").waitFor();
+    assert(await page.locator(".frost-footer-wish").isVisible(),"Winter footer absent on search");
+    const productLinks=await page.locator(".product-card[href^='/product/']").evaluateAll(els=>els.map(el=>el.getAttribute("href")));
+    assert(productLinks.length>0,"No product links in the ANENG search fixture");
+    const firstProduct=await page.goto(origin+productLinks[0],{waitUntil:"domcontentloaded",timeout:45000});
+    assert.equal(firstProduct?.status(),200,"Staging product unavailable");
+    await page.locator(".holiday-preview-shell[data-holiday-ready='true']").waitFor();
+    const purchase=await page.locator(".pdp-purchase-panel").evaluate(el=>getComputedStyle(el).backgroundImage);
+    assert(purchase.includes("gradient"),"Product purchase panel is not frosted");
+    const gallery=await page.locator(".pdp-media").evaluate(el=>getComputedStyle(el).borderTopColor);
+    assert(gallery!=="rgb(0, 0, 0)","Product photo frame not winterized");
+    if([390,1440].includes(width))await page.screenshot({path:"test-results/holiday-preview-live/"+width+"-frost-product.png",fullPage:false});
+
+    for(const route of ["/cart","/checkout"]){
+      const response=await page.goto(origin+route,{waitUntil:"domcontentloaded",timeout:45000});
+      assert.equal(response?.status(),200,route+" must be available without placing an order");
+      await page.locator(".holiday-preview-shell[data-holiday-ready='true']").waitFor();
+      assert(await page.locator(".frost-footer-wish").isVisible(),route+" footer not decorated");
+      const bodyBackground=await page.locator("body").evaluate(el=>getComputedStyle(el).backgroundImage);
+      assert(bodyBackground.includes("gradient"),route+" background is not wintry");
+      const doc=await page.evaluate(()=>({w:innerWidth,scroll:document.documentElement.scrollWidth}));
+      assert(doc.scroll<=width+1,route+" overflow "+JSON.stringify(doc));
+      if([390,1440].includes(width)){
+        await page.locator(".frost-footer-wish").scrollIntoViewIfNeeded();
+        await page.screenshot({path:"test-results/holiday-preview-live/"+width+"-frost-"+route.slice(1)+"-footer.png",fullPage:false});
+      }
+    }
     assert.deepEqual(errors,[],"Browser JS errors at width "+width);
    } finally {await context.close();}
   }
   fs.writeFileSync("test-results/holiday-preview-live/results.json",JSON.stringify(records,null,2));
-  console.log("HOLIDAY_PREVIEW_LIVE_PASS "+JSON.stringify({widths,styles:themes,homepageScenarios:records.length,noRealOrders:true}));
+  console.log("HOLIDAY_PREVIEW_LIVE_PASS "+JSON.stringify({widths,styles:themes,homepageScenarios:records.length,extraPageTypes:["catalog","category","search","product","cart","checkout"],winterFooter:true,noRealOrders:true}));
  }finally{await browser.close();}
 })().catch(e=>{console.error("HOLIDAY_PREVIEW_LIVE_FAIL "+(e?.stack||e));process.exitCode=1;});
