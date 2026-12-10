@@ -114,6 +114,7 @@ async function ready(){
     assert(links.length>=2,"Catalog category links missing");
     const category=await page.goto(origin+links[0],{waitUntil:"domcontentloaded",timeout:45000});
     assert.equal(category?.status(),200,"Category must open");
+    await page.locator("html[data-holiday-theme='frost']").waitFor({state:"attached",timeout:16000});
     const dims=await page.evaluate(()=>({viewport:innerWidth,width:document.documentElement.scrollWidth}));
     assert(dims.width<=width+1,"Category overflow "+JSON.stringify(dims));
     assert(await page.locator(".frost-footer-wish").isVisible(),"Winter footer absent on category");
@@ -124,13 +125,13 @@ async function ready(){
     // Live search and product detail use real staging demo data; do not submit.
     const search=await page.goto(origin+"/search?q=ANENG",{waitUntil:"domcontentloaded",timeout:45000});
     assert.equal(search?.status(),200,"Staging search unavailable");
-    await page.locator(".holiday-preview-shell[data-holiday-ready='true']").waitFor();
+    await page.locator("html[data-holiday-theme='frost']").waitFor({state:"attached",timeout:16000});
     assert(await page.locator(".frost-footer-wish").isVisible(),"Winter footer absent on search");
     const productLinks=await page.locator(".product-card[href^='/product/']").evaluateAll(els=>els.map(el=>el.getAttribute("href")));
     assert(productLinks.length>0,"No product links in the ANENG search fixture");
     const firstProduct=await page.goto(origin+productLinks[0],{waitUntil:"domcontentloaded",timeout:45000});
     assert.equal(firstProduct?.status(),200,"Staging product unavailable");
-    await page.locator(".holiday-preview-shell[data-holiday-ready='true']").waitFor();
+    await page.locator("html[data-holiday-theme='frost']").waitFor({state:"attached",timeout:16000});
     const purchase=await page.locator(".pdp-purchase-panel").evaluate(el=>getComputedStyle(el).backgroundImage);
     assert(purchase.includes("gradient"),"Product purchase panel is not frosted");
     const gallery=await page.locator(".pdp-media").evaluate(el=>getComputedStyle(el).borderTopColor);
@@ -140,7 +141,7 @@ async function ready(){
     for(const route of ["/cart","/checkout"]){
       const response=await page.goto(origin+route,{waitUntil:"domcontentloaded",timeout:45000});
       assert.equal(response?.status(),200,route+" must be available without placing an order");
-      await page.locator(".holiday-preview-shell[data-holiday-ready='true']").waitFor();
+      await page.locator("html[data-holiday-theme='frost']").waitFor({state:"attached",timeout:16000});
       assert(await page.locator(".frost-footer-wish").isVisible(),route+" footer not decorated");
       const bodyBackground=await page.locator("body").evaluate(el=>getComputedStyle(el).backgroundImage);
       assert(bodyBackground.includes("gradient"),route+" background is not wintry");
