@@ -3,6 +3,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const { chromium } = require("playwright");
+const { waitForMatchingPreview } = require("./preview-ready.cjs");
 const BASE = "https://integration-responsive-storefront-design-2026-12-08-firma-shop.kkvert.workers.dev";
 const OUT = "test-results/staging-live/desktop-tablet";
 fs.mkdirSync(OUT, { recursive: true });
@@ -21,12 +22,12 @@ async function visit(page, path) {
   await page.waitForFunction(() => {
     const head = document.querySelector(".site-header");
     return head && getComputedStyle(head).position === "sticky";
-  }, {timeout: 14000});
+  }, null, {timeout: 14000});
   // The header is an early CSS signal, but page-specific styles must load too.
   if (path === "/") await page.waitForFunction(() => {
     const hero=document.querySelector(".hero-banner");
     return hero && getComputedStyle(hero).backgroundImage.includes("gradient");
-  }, {timeout: 14000});
+  }, null, {timeout: 14000});
   return res;
 }
 async function imagesReady(page) {
@@ -131,6 +132,7 @@ async function desktopTabletAudit(browser, width) {
     }
     assert(cat && productLink,"Could not find seeded catalog products");
     await visit(page,cat);
+    assert.equal(await page.locator(".catalog-category-page .tick-divider").count(),0,"Dotted category divider remains");
     assert(await page.locator(".filters-form").isVisible(),"Desktop/tablet filters are hidden at "+width);
     const cards=await page.locator("a.product-card").count();
     assert(cards>=1,"Category has no cards");
@@ -143,6 +145,7 @@ async function desktopTabletAudit(browser, width) {
     await measure(page,"category-sorted",width,{screenshot:false});
 
     await visit(page,productLink);
+    assert.equal(await page.locator(".product-detail-page .tick-divider").count(),0,"Dotted product divider remains");
     const title=page.locator(".pdp-summary h1").first();
     assert((await title.textContent()).trim().length>=12,"Product title missing");
     assert(await page.locator(".gallery-main-zoom").isVisible(),"Product gallery missing");
@@ -192,6 +195,7 @@ async function desktopTabletAudit(browser, width) {
   } finally { await ctx.close(); }
 }
 (async()=>{
+  await waitForMatchingPreview(BASE);
   const browser=await chromium.launch({headless:true});
   try {
     // Full visual screenshots at three key sizes, boundary checks at both

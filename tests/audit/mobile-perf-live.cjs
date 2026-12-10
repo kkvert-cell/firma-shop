@@ -3,6 +3,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const { chromium } = require("playwright");
+const { waitForMatchingPreview } = require("../smoke/preview-ready.cjs");
 const BASE = "https://integration-responsive-storefront-design-2026-12-08-firma-shop.kkvert.workers.dev";
 const OUT = "test-results/mobile-perf";
 fs.mkdirSync(OUT, { recursive:true });
@@ -136,6 +137,7 @@ async function measure(browser, options) {
   } finally {await context.close();}
 }
 (async()=>{
+  await waitForMatchingPreview(BASE);
   const browser=await chromium.launch({headless:true});
   try {
     // A/B/B/A order mitigates (but does not eliminate) time-dependent CDN variance.

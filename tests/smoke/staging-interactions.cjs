@@ -2,6 +2,7 @@
 // Reads public pages and modifies only its own browser's cart/localStorage.
 // No checkout submission, user accounts, real orders, or production writes.
 const { chromium } = require("playwright");
+const { waitForMatchingPreview } = require("./preview-ready.cjs");
 const fs = require("node:fs");
 const assert = require("node:assert/strict");
 const BASE = "https://integration-responsive-storefront-design-2026-12-08-firma-shop.kkvert.workers.dev";
@@ -229,6 +230,7 @@ async function auditFiltersAndCart(browser) {
   } finally {await context.close();}
 }
 (async()=>{
+  await waitForMatchingPreview(BASE);
   const browser=await chromium.launch({headless:true});
   try{
     await auditMenu(browser,320);

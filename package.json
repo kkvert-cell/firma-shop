@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "build:worker": "opennextjs-cloudflare build",
+    "build:worker": "node scripts/stamp-preview-commit.mjs && opennextjs-cloudflare build",
     "deploy": "opennextjs-cloudflare build && wrangler deploy"
   },
   "dependencies": {

@@ -5,6 +5,7 @@ import handler from "./.open-next/worker.js";
 import { CRON_PROM, runPromRefresh, runScheduled } from "./src/lib/scheduled";
 import { pageRule, withPageCache } from "./src/lib/page-cache";
 import { legacyRedirect } from "./src/lib/legacy-redirects";
+import { PREVIEW_BUILD_COMMIT } from "./src/lib/preview-commit.generated";
 
 // Идентификатор сборки: файл BUILD_ID лежит среди статических файлов сайта (.open-next/assets/BUILD_ID) и меняется при каждой сборке.
 // Он входит в ключ кэша страниц, чтобы после деплоя (или отката) не отдавались копии HTML со ссылками на CSS/JS другой сборки (они дают 404).
@@ -53,6 +54,8 @@ function previewHeaders(response: Response): Response {
   const headers = new Headers(response.headers);
   headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
   headers.set("Cache-Control", "no-store");
+  // Stamp only isolated Preview responses with the exact Workers Builds commit.
+  headers.set("X-Firma-Preview-Commit", PREVIEW_BUILD_COMMIT);
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
 

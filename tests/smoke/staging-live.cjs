@@ -3,6 +3,7 @@
 const fs = require("node:fs");
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
+const { waitForMatchingPreview } = require("./preview-ready.cjs");
 
 const BASE = "https://integration-responsive-storefront-design-2026-12-08-firma-shop.kkvert.workers.dev";
 const outdir = "test-results/staging-live";
@@ -53,6 +54,7 @@ async function request(path, options={}) {
 }
 
 (async () => {
+  await waitForMatchingPreview(BASE);
   let home;
   for (let attempt=1; attempt<=9; attempt++) {
     try {
@@ -243,12 +245,14 @@ async function request(path, options={}) {
           if(productHref) break;
         }
         assert(productHref, "No real product cards found in seeded category pages; inspect staging DB queries");
+        assert.equal(await page.locator(".catalog-category-page .tick-divider").count(),0,"Dotted category divider is present; stale Preview?");
         const categoryImages=await loadVisibleImages(page);
         report.screenshots.push({ type: "category", width, path: categoryHref,
           cardCount: await page.locator("a.product-card").count(), imageAudit: categoryImages, errors: errors.slice() });
         if(categoryImages.broken) report.warnings.push("Category broken images " + width + ": " + JSON.stringify(categoryImages.brokenUrls));
         await page.screenshot({ path: outdir + "/category-" + width + ".png", fullPage: true, animations: "disabled" });
         const prodResponse=await page.goto(BASE + productHref, { waitUntil: "domcontentloaded", timeout: 30000 });
+        assert.equal(await page.locator(".product-detail-page .tick-divider").count(),0,"Dotted product divider is present; stale Preview?");
         const productTitle=await page.locator(".pdp-summary h1").first().textContent().catch(()=>null);
         const galleryImages=await page.locator(".pdp-gallery .gallery-thumbs img").count();
         const galleryMain=await page.locator(".pdp-gallery .gallery-main img").count();
