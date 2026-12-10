@@ -9,7 +9,7 @@ export default function ProductCard({ p, catalog = false }: { p: ProductCardData
     <Link href={`/product/${p.slug}`} className="card product-card">
       <div className="product-card-img">
         {p.oldPrice && p.oldPrice > p.price && p.price > 0 && <span className="discount-badge">−{Math.round(((p.oldPrice - p.price) / p.oldPrice) * 100)}%</span>}
-        {p.image ? <SmartImage src={thumb(p.image, 320)} fallback={p.image} alt={p.name} /> : <span className="no-photo">Немає фото</span>}
+        {p.image ? <SmartImage src={thumb(p.image, 320)} fallback={p.image} alt="" /> : <span className="no-photo">Немає фото</span>}
       </div>
       <div className="product-card-title">{p.name}</div>
       {p.vendorCode && <div className="data product-card-sku">Арт. {p.vendorCode}</div>}

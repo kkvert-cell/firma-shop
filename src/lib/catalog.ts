@@ -269,7 +269,9 @@ export async function getFacets(run: Run, scopeOrCategoryId: string | Scope): Pr
   const params: unknown[] = [];
   const scope: Scope = typeof scopeOrCategoryId === "string" ? { type: "category", categoryId: scopeOrCategoryId } : scopeOrCategoryId;
   const { cte, where, join } = baseWhere(scope, params);
-  // Фільтри будуємо лише з товарів у наявності: так у списку немає значень від товарів, яких покупець усе одно не купить
+  // Діапазон цін має відображати всі видимі товари, у тому числі тимчасово відсутні.
+  // Бренди та значення характеристик для вибору нижче залишаються лише з товарів у наявності.
+  const priceWhereSql = `WHERE ${where.join(" AND ")}`;
   where.push(`p."isAvailable" = true`);
   const whereSql = `WHERE ${where.join(" AND ")}`;
 
@@ -291,7 +293,7 @@ export async function getFacets(run: Run, scopeOrCategoryId: string | Scope): Pr
       params
     ),
     run(`${cte} SELECT count(*)::int AS n FROM "Product" p ${join} ${whereSql}`, params),
-    run(`${cte} SELECT (min(p.price) FILTER (WHERE p.price > 0))::float8 AS min, max(p.price)::float8 AS max FROM "Product" p ${join} ${whereSql}`, params),
+    run(`${cte} SELECT (min(p.price) FILTER (WHERE p.price > 0))::float8 AS min, max(p.price)::float8 AS max FROM "Product" p ${join} ${priceWhereSql}`, params),
     // Головні групи (лише для підбірок): скільки товарів підбірки в кожній
     scope.type === "collection"
       ? run(

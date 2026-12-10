@@ -161,7 +161,7 @@ export default function CatalogMenu({ groups }: { groups: MenuGroup[] }) {
                 </div>
               </div>
             </div>
-            <div className="cat-menu-foot"><Link href="/catalog">Усі групи</Link></div>
+            <div className="cat-menu-foot"><span className="cat-menu-count-note">Числа показують товари в наявності</span><Link href="/catalog">Усі групи</Link></div>
           </div>
         </>
       )}
