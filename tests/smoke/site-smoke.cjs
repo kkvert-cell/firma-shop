@@ -20,7 +20,10 @@ fs.mkdirSync('test-results', { recursive: true });
         try {
           const response = await page.goto(base + path, { waitUntil: 'domcontentloaded', timeout: 35000 });
           assert(response, 'No navigation response');
-          assert.equal(response.status(), 200, `HTTP ${response.status()} at ${path}`);
+          const responseHeaders = response.headers();
+          // Record safe Cloudflare response metadata so intermittent 503s can be
+          // correlated with Workers Observability without logging cookies or URLs.
+          assert.equal(response.status(), 200, `HTTP ${response.status()} at ${path}; x-page-cache=${responseHeaders['x-page-cache'] || 'absent'}; cf-ray=${responseHeaders['cf-ray'] || 'absent'}; retry-after=${responseHeaders['retry-after'] || 'absent'}; date=${responseHeaders['date'] || 'absent'}`);
           await page.locator('body').waitFor({ state: 'visible' });
           await page.waitForTimeout(1500);
           assert((await page.locator('body').innerText()).trim().length > 80, 'Empty or placeholder page');
