@@ -26,7 +26,7 @@ jobs:
   staging-live:
     # Only preview deployment; no production orders or database edits.
     env:
-      STAGING_PREVIEW_URL: ${{ github.head_ref == 'design/new-year-2026-variants' && 'https://design-new-year-2026-variants-firma-shop.kkvert.workers.dev' || 'https://integration-responsive-storefront-design-2026-12-08-firma-shop.kkvert.workers.dev' }}
+      STAGING_PREVIEW_URL: ${{ github.head_ref == 'fix/worker-buildid-request-isolation-2026-12-10' && 'https://fix-worker-buildid-request-isolation-2026-12-10-firma-shop.kkvert.workers.dev' || (github.head_ref == 'design/new-year-2026-variants' && 'https://design-new-year-2026-variants-firma-shop.kkvert.workers.dev' || 'https://integration-responsive-storefront-design-2026-12-08-firma-shop.kkvert.workers.dev') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -52,7 +52,7 @@ jobs:
 
   desktop-tablet:
     env:
-      STAGING_PREVIEW_URL: ${{ github.head_ref == 'design/new-year-2026-variants' && 'https://design-new-year-2026-variants-firma-shop.kkvert.workers.dev' || 'https://integration-responsive-storefront-design-2026-12-08-firma-shop.kkvert.workers.dev' }}
+      STAGING_PREVIEW_URL: ${{ github.head_ref == 'fix/worker-buildid-request-isolation-2026-12-10' && 'https://fix-worker-buildid-request-isolation-2026-12-10-firma-shop.kkvert.workers.dev' || (github.head_ref == 'design/new-year-2026-variants' && 'https://design-new-year-2026-variants-firma-shop.kkvert.workers.dev' || 'https://integration-responsive-storefront-design-2026-12-08-firma-shop.kkvert.workers.dev') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:

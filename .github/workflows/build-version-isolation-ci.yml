@@ -1,0 +1,30 @@
+name: Cloudflare BUILD_ID request isolation regression
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'worker.ts'
+      - 'src/lib/build-version.ts'
+      - 'tests/unit/build-version.test.mjs'
+      - '.github/workflows/build-version-isolation-ci.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test-and-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install exact lockfile dependencies
+        run: npm ci --no-fund
+      - name: Test cross-request isolation, timeouts, and retry
+        run: node --experimental-strip-types --test tests/unit/build-version.test.mjs
+      - name: Typecheck
+        run: npx tsc --noEmit
+      - name: Build Cloudflare Worker (NO deployment)
+        run: npm run build:worker
