@@ -20,13 +20,107 @@ on:
       - 'wrangler.json'
       - '.github/workflows/staging-live-smoke.yml'
   workflow_dispatch:
+    inputs:
+      preview_url:
+        description: Cloudflare Preview deployment URL for the selected branch commit
+        required: true
+        type: string
 permissions:
   contents: read
 jobs:
+  resolve-preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pull-requests: read
+    outputs:
+      url: ${{ steps.preview.outputs.url }}
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Resolve and verify the Cloudflare deployment for this commit
+        id: preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIEW_URL: ${{ inputs.preview_url }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { appendFileSync, readFileSync } from 'node:fs';
+          import { setTimeout as delay } from 'node:timers/promises';
+
+          const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
+          const pr = event.pull_request;
+          const sha = pr?.head?.sha ?? process.env.GITHUB_SHA;
+          const allowedUrl = /^https:\/\/[a-z0-9-]+-firma-shop\.kkvert\.workers\.dev\/?$/;
+          if (!/^[a-f0-9]{40}$/.test(sha)) throw new Error('Expected a full commit SHA.');
+          const manualUrl = process.env.PREVIEW_URL;
+          if (!pr && !allowedUrl.test(manualUrl)) {
+            throw new Error('Provide a Firma SHOP Cloudflare Preview deployment URL.');
+          }
+
+          async function findDeployment() {
+            const comments = new URL(
+              `${process.env.GITHUB_API_URL}/repos/${process.env.GITHUB_REPOSITORY}/issues/${pr.number}/comments?per_page=100`
+            );
+            let page = comments.href;
+            while (page) {
+              const response = await fetch(page, {
+                headers: {
+                  Authorization: `Bearer ${process.env.GH_TOKEN}`,
+                  Accept: 'application/vnd.github+json'
+                },
+                signal: AbortSignal.timeout(10000)
+              });
+              if (!response.ok) throw new Error(`GitHub comments API: HTTP ${response.status}`);
+              for (const comment of await response.json()) {
+                if (comment.user?.login !== 'cloudflare-workers-and-pages[bot]') continue;
+                const payload = /^\[cloudflare-bot-data\]: #([A-Za-z0-9+/=]+)\r?$/m.exec(comment.body ?? '');
+                if (!payload) continue;
+                const deployment = JSON.parse(Buffer.from(payload[1], 'base64').toString('utf8'));
+                if (deployment.worker_name !== 'firma-shop') continue;
+                const row = deployment.rows?.find(row => row.commit_hash === sha && row.status === 'Deployed');
+                const url = row?.deployment_urls?.find(url => allowedUrl.test(url));
+                if (url) return url;
+              }
+              page = /<([^>]+)>; rel="next"/.exec(response.headers.get('link') ?? '')?.[1];
+            }
+          }
+
+          const deadline = Date.now() + 8 * 60_000;
+          let last = 'Cloudflare has yet to publish this commit';
+          while (Date.now() < deadline) {
+            const candidate = pr ? await findDeployment() : manualUrl;
+            if (candidate) {
+              const url = new URL(candidate).origin;
+              try {
+                const response = await fetch(url + '/', {
+                  method: 'HEAD',
+                  redirect: 'manual',
+                  cache: 'no-store',
+                  signal: AbortSignal.timeout(12000)
+                });
+                const actual = response.headers.get('x-firma-preview-commit');
+                last = `HTTP ${response.status}, Preview commit ${actual ?? 'missing'}`;
+                if (response.ok && actual === sha) {
+                  appendFileSync(process.env.GITHUB_OUTPUT, `url=${url}\n`);
+                  console.log(`Verified isolated Preview ${url} for ${sha}`);
+                  process.exit(0);
+                }
+              } catch (error) {
+                last = error.message;
+              }
+            }
+            console.log(`Waiting for Preview ${sha}: ${last}`);
+            await delay(15000);
+          }
+          throw new Error(`Preview ${sha} unavailable: ${last}`);
+          NODE
   staging-live:
     # Only preview deployment; no production orders or database edits.
+    needs: resolve-preview
     env:
-      STAGING_PREVIEW_URL: ${{ github.head_ref == 'fix/worker-buildid-request-isolation-2026-12-10' && 'https://fix-worker-buildid-request-isolation-2026-12-10-firma-shop.kkvert.workers.dev' || (github.head_ref == 'design/new-year-2026-variants' && 'https://design-new-year-2026-variants-firma-shop.kkvert.workers.dev' || 'https://integration-responsive-storefront-design-2026-12-08-firma-shop.kkvert.workers.dev') }}
+      STAGING_PREVIEW_URL: ${{ needs.resolve-preview.outputs.url }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -51,8 +145,9 @@ jobs:
           if-no-files-found: ignore
 
   desktop-tablet:
+    needs: resolve-preview
     env:
-      STAGING_PREVIEW_URL: ${{ github.head_ref == 'fix/worker-buildid-request-isolation-2026-12-10' && 'https://fix-worker-buildid-request-isolation-2026-12-10-firma-shop.kkvert.workers.dev' || (github.head_ref == 'design/new-year-2026-variants' && 'https://design-new-year-2026-variants-firma-shop.kkvert.workers.dev' || 'https://integration-responsive-storefront-design-2026-12-08-firma-shop.kkvert.workers.dev') }}
+      STAGING_PREVIEW_URL: ${{ needs.resolve-preview.outputs.url }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
