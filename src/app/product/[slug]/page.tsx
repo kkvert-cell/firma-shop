@@ -165,7 +165,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
       {p.description && (
         <section id="product-description" className="pdp-description">
           <h2 className="heading section-title">Опис товару</h2>
-          <RichText text={p.description} />
+          <RichText text={p.description} browserHyphenation />
           {debugText && (
             <pre style={{ whiteSpace: "pre-wrap", fontSize: 12 }}>
               {Array.from(p.description.slice(0, 1500))
