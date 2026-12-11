@@ -18,9 +18,21 @@ fs.mkdirSync('test-results', { recursive: true });
       });
       async function check(name, path, verify) {
         try {
+          const navigationStarted = Date.now();
           const response = await page.goto(base + path, { waitUntil: 'domcontentloaded', timeout: 35000 });
           assert(response, 'No navigation response');
+          const elapsedMs = Date.now() - navigationStarted;
           const responseHeaders = response.headers();
+          if (path === '/catalog') {
+            // Safe metadata for both successful responses and intermittent failures.
+            console.log('CATALOG_RESPONSE ' + JSON.stringify({
+              width, status: response.status(), elapsedMs,
+              cache: responseHeaders['x-page-cache'] || 'absent',
+              cfRay: responseHeaders['cf-ray'] || 'absent',
+              retryAfter: responseHeaders['retry-after'] || 'absent',
+              date: responseHeaders['date'] || 'absent',
+            }));
+          }
           // Record safe Cloudflare response metadata so intermittent 503s can be
           // correlated with Workers Observability without logging cookies or URLs.
           assert.equal(response.status(), 200, `HTTP ${response.status()} at ${path}; x-page-cache=${responseHeaders['x-page-cache'] || 'absent'}; cf-ray=${responseHeaders['cf-ray'] || 'absent'}; retry-after=${responseHeaders['retry-after'] || 'absent'}; date=${responseHeaders['date'] || 'absent'}`);
