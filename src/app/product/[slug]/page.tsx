@@ -45,8 +45,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
   }
   if (!data) notFound();
 
-  const { product: p, images, attrs, related, crumbs } = data;
-  const specifications = attrs.filter((a) => a.name?.trim() && a.value?.trim());
+  const { product: p, images, related, crumbs } = data;
   const imageUrls = images.map((i) => i.url);
   const discount = p.oldPrice && p.oldPrice > p.price && p.price > 0 ? Math.round((1 - p.price / p.oldPrice) * 100) : 0;
 
@@ -152,10 +151,9 @@ export default async function ProductPage({ params, searchParams }: Props) {
               <li><Icon name="phone" /><span><b>Консультація</b><a href={`tel:${SHOP_PHONE}`} className="data">{SHOP_PHONE_TEXT}</a></span></li>
             </ul>
           </div>
-          {(p.description || specifications.length > 0) && (
+          {p.description && (
             <nav className="pdp-jump-links" aria-label="Розділи товару">
-              {p.description && <a href="#product-description">Опис ↓</a>}
-              {specifications.length > 0 && <a href="#product-specifications">Характеристики ↓</a>}
+              <a href="#product-description">Опис ↓</a>
             </nav>
           )}
         </section>
@@ -176,21 +174,6 @@ export default async function ProductPage({ params, searchParams }: Props) {
         </section>
       )}
 
-      {specifications.length > 0 && (
-        <section id="product-specifications" className="pdp-specifications">
-          <h2 className="heading section-title">Характеристики</h2>
-          <table className="specs pdp-specs-table">
-            <tbody>
-              {specifications.map((a, i) => (
-                <tr key={`${a.name}-${i}`}>
-                  <th scope="row">{a.name}{a.unit ? `, ${a.unit}` : ""}</th>
-                  <td>{a.value}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
-      )}
       </div>
 
       {related.length > 0 && (
