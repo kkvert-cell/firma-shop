@@ -116,8 +116,9 @@ for it in all_items:
             if not (lower<=current<=upper): begin=end=None
         except ValueError: begin=end=None
     discounted = bool(begin and end)
+    # Keep complete public product descriptions in staging; 1500 chars cut words mid-sentence.
     p={
-       "sku":sku,"name":name,"slug":product_slug,"description":clean(tag(it,"description"),1500),
+       "sku":sku,"name":name,"slug":product_slug,"description":clean(tag(it,"description"),20000),
        "path":" > ".join(parts),"parts":parts,
        "price":sale if discounted else normal,"oldPrice":normal if discounted else None,
        "saleStartsAt":begin if discounted else None,"saleEndsAt":end if discounted else None,
