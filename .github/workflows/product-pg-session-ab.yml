@@ -1,0 +1,33 @@
+name: Product pg session A/B on isolated Previews (READ ONLY)
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'tests/audit/product-pg-session-ab.cjs'
+      - '.github/workflows/product-pg-session-ab.yml'
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+jobs:
+  ab-latency:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Compare same staging product via Preview feature flag on vs off
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CONTROL_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node tests/audit/product-pg-session-ab.cjs
+      - name: Upload sanitized wall-clock comparison
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pg-product-session-ab
+          path: test-results/product-pg-session-ab.json
+          if-no-files-found: ignore
+          retention-days: 7
