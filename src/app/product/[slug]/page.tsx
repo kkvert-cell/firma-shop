@@ -11,7 +11,7 @@ import AddToCart from "@/components/AddToCart";
 import WishButton from "@/components/WishButton";
 import { SITE_NAME, SITE_URL, SHOP_PHONE, SHOP_PHONE_TEXT, formatPrice } from "@/lib/site";
 import { jsonLd, productJsonLd, productMetadata, breadcrumbJsonLd } from "@/lib/seo";
-import { loadProduct } from "@/lib/catalog";
+import { loadPublicProduct } from "@/lib/catalog";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +20,7 @@ type Props = { params: Promise<{ slug: string }>; searchParams?: Promise<{ dbg?:
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   try {
-    const data = await loadProduct(slug);
+    const data = await loadPublicProduct(slug);
     if (!data) return { title: "Товар не знайдено", robots: { index: false } };
     return productMetadata({ ...data.product, image: data.images[0]?.url ?? null });
   } catch {
@@ -34,7 +34,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
 
   let data;
   try {
-    data = await loadProduct(slug);
+    data = await loadPublicProduct(slug);
   } catch (err) {
     console.error("Не вдалося завантажити товар:", err);
     return (
