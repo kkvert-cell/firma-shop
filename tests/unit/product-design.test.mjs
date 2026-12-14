@@ -32,11 +32,12 @@ test("gallery: multiple images render named thumbnail selectors and real navigat
  assert.match(html,/aria-pressed="true"/);
 });
 
-test("PDP displays real catalog attributes and keeps stock/cart/SEO wiring intact", () => {
+test("PDP hides standalone specifications while keeping description, stock/cart and SEO wiring", () => {
  const code=fs.readFileSync("src/app/product/[slug]/page.tsx","utf8");
- assert.match(code,/const \{ product: p, images, attrs, related, crumbs \} = data/);
- assert.match(code,/specifications\.map/);
- assert.match(code,/id="product-specifications"/);
+ assert.match(code,/const \{ product: p, images, related, crumbs \} = data/);
+ assert.doesNotMatch(code,/specifications\.map/);
+ assert.doesNotMatch(code,/id="product-specifications"/);
+ assert.doesNotMatch(code,/href="#product-specifications"/);
  assert.match(code,/id="product-description"/);
  assert.match(code,/productJsonLd/);
  assert.match(code,/breadcrumbJsonLd/);
