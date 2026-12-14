@@ -10,6 +10,9 @@ on:
       - 'tests/audit/product-gallery-mount.tsx'
       - 'tests/audit/product-gallery-interaction.cjs'
       - 'tests/unit/product-design.test.mjs'
+      - 'tests/audit/product-description-cpu.mjs'
+      - 'src/lib/text-format.ts'
+      - 'src/components/RichText.tsx'
       - '.github/workflows/desktop-product-ci.yml'
   workflow_dispatch:
 permissions:
@@ -29,6 +32,10 @@ jobs:
         run: ./node_modules/.bin/esbuild tests/unit/product-design.test.mjs --bundle --platform=node --format=cjs --packages=external --outfile=.product-design-tests.cjs
       - name: Validate gallery and product page integrity
         run: node --test .product-design-tests.cjs
+      - name: Bundle description CPU comparison
+        run: ./node_modules/.bin/esbuild tests/audit/product-description-cpu.mjs --bundle --platform=node --format=cjs --packages=external --outfile=.description-cpu-audit.cjs
+      - name: Check description output and compare Node CPU cost
+        run: node .description-cpu-audit.cjs
       - name: TypeScript
         run: npx tsc --noEmit
       - name: Build Cloudflare Worker
