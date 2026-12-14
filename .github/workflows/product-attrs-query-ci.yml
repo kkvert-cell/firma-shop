@@ -1,0 +1,29 @@
+name: Product detail unused attributes query regression (NO PRODUCTION)
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/lib/catalog.ts'
+      - 'tests/unit/product-attrs-query.test.mjs'
+      - '.github/workflows/product-attrs-query-ci.yml'
+permissions:
+  contents: read
+jobs:
+  unit-and-worker-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Bundle pure SQL runner tests
+        run: ./node_modules/.bin/esbuild tests/unit/product-attrs-query.test.mjs --bundle --platform=node --format=cjs --packages=external --outfile=.product-attrs-tests.cjs
+      - name: Verify product query compatibility and skipped SQL
+        run: node --test .product-attrs-tests.cjs
+      - name: TypeScript
+        run: npx tsc --noEmit
+      - name: Build Cloudflare Worker without deployment
+        run: npm run build:worker
