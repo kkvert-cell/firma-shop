@@ -5,7 +5,7 @@
 import { cache } from "react";
 import { healRun } from "./schema-heal";
 import { OLD_PRICE_SQL, SALE_ACTIVE, SALE_UNTIL_SQL } from "./sales";
-import { getSql } from "./db";
+import { getSql, withProductSqlRunner } from "./db";
 import { findNode, flattenTree, getCatalogTree } from "./catalog-tree";
 
 export type Row = Record<string, unknown>;
@@ -452,7 +452,9 @@ export const loadCategory = cache(async (slug: string) => getCategoryBySlug(getR
 export const loadProduct = cache(async (slug: string) => getProductBySlug(getRunner(), slug));
 // Public PDP does not render the separate attributes block. Avoid an unnecessary
 // DB connection/query while preserving full attribute loading for other callers.
-export const loadPublicProduct = cache(async (slug: string) => getProductBySlug(getRunner(), slug, { includeAttributes: false }));
+export const loadPublicProduct = cache(async (slug: string) =>
+  withProductSqlRunner((sql) => getProductBySlug(healRun(sql as unknown as Run), slug, { includeAttributes: false }))
+);
 
 // ---------- Адресная строка из выбранных фильтров ----------
 
