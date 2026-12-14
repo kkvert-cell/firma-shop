@@ -91,7 +91,7 @@ async function main() {
     const resp = await fetch(target.base+"/robots.txt", {method:"GET",signal:AbortSignal.timeout(15000)});
     const text = await resp.text();
     if (resp.status!==200 ||
-        resp.headers.get("x-firma-preview-commit")!==target.commit ||
+        // robots.txt intentionally has no commit header; product responses are pinned below.
         !/Disallow:\s*\//.test(text))
       throw Error("Failed isolated-preview preflight: "+target.name);
   }
