@@ -1,0 +1,32 @@
+name: Product PostgreSQL single-session experiment (NO PRODUCTION)
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/lib/db.ts'
+      - 'src/lib/pg-product-session.ts'
+      - 'src/lib/catalog.ts'
+      - 'wrangler.json'
+      - 'tests/unit/pg-product-session.test.mjs'
+      - '.github/workflows/product-pg-session-ci.yml'
+permissions:
+  contents: read
+jobs:
+  mock-driver-unit-and-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Bundle mock PostgreSQL session tests
+        run: ./node_modules/.bin/esbuild tests/unit/pg-product-session.test.mjs --bundle --platform=node --format=cjs --packages=external --outfile=.pg-session-tests.cjs
+      - name: Verify one connection, query ordering, failure cleanup and isolation
+        run: node --test .pg-session-tests.cjs
+      - name: TypeScript
+        run: npx tsc --noEmit
+      - name: Build Cloudflare Preview candidate, no deployment
+        run: npm run build:worker

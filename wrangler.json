@@ -27,7 +27,8 @@
       "FIRMA_PREVIEW": "on",
       "DB_DRIVER": "hyperdrive",
       "SYNC_ENABLED": "off",
-      "PAGE_CACHE": "off"
+      "PAGE_CACHE": "off",
+      "DB_PRODUCT_SESSION": "on"
     },
     "hyperdrive": [
       {

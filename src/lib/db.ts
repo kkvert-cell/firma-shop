@@ -6,6 +6,7 @@ import PgClient from "pg/lib/client.js";
 import type { Client as PgClientType, ClientConfig } from "pg";
 const Client = PgClient as unknown as new (config: ClientConfig) => PgClientType;
 import { markDbError } from "./db-health";
+import { runProductPgSession, type PgSessionClient, type PgSessionQuery } from "./pg-product-session";
 
 // Все обращения к базе в проекте идут через один интерфейс: вызов sql(запрос, параметры) (и sql`...` в legacy-redirects.ts).
 // Драйвер выбирается переменной DB_DRIVER, поэтому смена базы не требует правок остального кода:
@@ -158,4 +159,27 @@ export function getSql() {
     markDbError();
     throw e;
   }
+}
+
+// EXPERIMENT: a single PostgreSQL session for ONE product load, not a global
+// client and never across Worker requests. Enabled ONLY in isolated Previews.
+// The normal getSql() behavior is completely unchanged in production.
+export async function withProductSqlSession<T>(work: (run: PgSessionQuery) => Promise<T>): Promise<T> {
+  const env = workerEnv();
+  if (env.FIRMA_PREVIEW !== "on" || env.DB_PRODUCT_SESSION !== "on" || env.DB_DRIVER !== "hyperdrive") {
+    return work(getSql() as unknown as PgSessionQuery);
+  }
+  const connectionString = (env.HYPERDRIVE as { connectionString?: string } | undefined)?.connectionString;
+  if (!connectionString) {
+    markDbError();
+    throw new Error("Preview Hyperdrive binding not found for product session");
+  }
+  const timeouts = {
+    connectionTimeoutMillis: num(process.env.DB_CONNECT_TIMEOUT_MS, 8000),
+    query_timeout: num(process.env.DB_QUERY_TIMEOUT_MS, 25000),
+  };
+  return runProductPgSession(
+    () => new Client({ connectionString, ...timeouts }) as unknown as PgSessionClient,
+    work,
+  );
 }
