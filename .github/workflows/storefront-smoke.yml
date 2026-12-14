@@ -38,6 +38,14 @@ jobs:
         env:
           SITE_URL: https://firmashop.com.ua
         run: node tests/smoke/storefront-functional.cjs
+      - name: Upload safe catalog response diagnostics
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: firmashop-catalog-response-diagnostics
+          path: test-results/catalog-diagnostics.json
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Upload failure screenshots
         if: failure()
         uses: actions/upload-artifact@v7
