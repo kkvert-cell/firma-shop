@@ -1,0 +1,49 @@
+name: OpenNext Source Map experiment (NO DEPLOY)
+on:
+  push:
+    branches:
+      - experiment/opennext-source-maps-2026-12-14
+  pull_request:
+    branches: [main]
+    paths:
+      - 'package.json'
+      - 'scripts/experiments/**'
+      - '.github/workflows/opennext-source-map-experiment.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: source-map-experiment-ci
+  cancel-in-progress: true
+jobs:
+  bundle-map-chain:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Build experimental Worker with patched OpenNext (NO DEPLOY)
+        run: |
+          npm run build:worker
+          node --check node_modules/@opennextjs/cloudflare/dist/cli/build/bundle-server.js
+      - name: Inspect OpenNext maps (safe metadata)
+        run: node scripts/audit-worker-sourcemaps.mjs
+      - name: Produce Wrangler bundle and map without upload or deployment
+        run: npx wrangler deploy --dry-run --outdir=.wrangler-map-experiment
+      - name: Assert original application sources appear in chained maps
+        run: node scripts/experiments/audit-wrangler-source-maps.mjs
+      - name: Save only sanitized source-map metadata
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: source-map-experiment-metadata
+          path: |
+            test-results/worker-source-map-audit.json
+            test-results/sourcemap-experiment.json
+          if-no-files-found: ignore
+          retention-days: 7

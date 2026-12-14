@@ -399,7 +399,7 @@ export function typo(text: string): string {
     .join("");
 }
 
-export function parseDescription(raw: string | null | undefined): Block[] {
+export function parseDescription(raw: string | null | undefined, options: { hyphenate?: boolean } = {}): Block[] {
   const text = tidyRanges(
     normalizeDescription(raw)
       .split("\n")
@@ -540,11 +540,15 @@ export function parseDescription(raw: string | null | undefined): Block[] {
       captioned.push({ ...b, caption: prev.lines[0] });
     } else captioned.push(b);
   }
+  // Product pages can rely on the existing CSS `hyphens: auto` rather than
+  // running a dictionary-based hyphenation algorithm for every word on each SSR request.
+  // All parsing, punctuation fixes, and structured blocks remain unchanged.
+  const formatLongText = (s: string) => options.hyphenate === false ? typo(s) : hyphenateText(typo(s));
   return captioned.map((b): Block => {
     if (b.t === "table") return { t: "table", caption: typo(b.caption), head: b.head, rows: b.rows.map((r) => r.map(typo)) };
-    if (b.t === "p") return { t: "p", lines: b.lines.map((l) => tieLast(hyphenateText(typo(l)))) };
+    if (b.t === "p") return { t: "p", lines: b.lines.map((l) => tieLast(formatLongText(l))) };
     if (b.t === "h") return { t: "h", text: typo(b.text) };
-    if (b.t === "ul" || b.t === "ol") return { t: b.t, items: b.items.map((x) => tieLast(hyphenateText(typo(x)))) };
+    if (b.t === "ul" || b.t === "ol") return { t: b.t, items: b.items.map((x) => tieLast(formatLongText(x))) };
     return { t: "dl", rows: b.rows.map(([k, v]) => [typo(k), typo(v)] as [string, string]) };
   });
 }

@@ -5,8 +5,8 @@ import { parseDescription } from "@/lib/text-format";
 // по ширине они растягиваются «дырами», поэтому такие пункты выравниваем по левому краю
 const chain = (x: string) => (x.match(/\/\u200B/g) ?? []).length >= 1;
 
-export default function RichText({ text, className = "" }: { text: string | null | undefined; className?: string }) {
-  const blocks = parseDescription(text);
+export default function RichText({ text, className = "", browserHyphenation = false }: { text: string | null | undefined; className?: string; browserHyphenation?: boolean }) {
+  const blocks = parseDescription(text, { hyphenate: !browserHyphenation });
   if (!blocks.length) return null;
   return (
     <div className={`rt ${className}`} lang="uk">

@@ -10,6 +10,10 @@ on:
       - 'tests/audit/product-gallery-mount.tsx'
       - 'tests/audit/product-gallery-interaction.cjs'
       - 'tests/unit/product-design.test.mjs'
+      - 'tests/audit/product-description-cpu.mjs'
+      - 'scripts/audit-worker-sourcemaps.mjs'
+      - 'src/lib/text-format.ts'
+      - 'src/components/RichText.tsx'
       - '.github/workflows/desktop-product-ci.yml'
   workflow_dispatch:
 permissions:
@@ -29,10 +33,24 @@ jobs:
         run: ./node_modules/.bin/esbuild tests/unit/product-design.test.mjs --bundle --platform=node --format=cjs --packages=external --outfile=.product-design-tests.cjs
       - name: Validate gallery and product page integrity
         run: node --test .product-design-tests.cjs
+      - name: Bundle description CPU comparison
+        run: ./node_modules/.bin/esbuild tests/audit/product-description-cpu.mjs --bundle --platform=node --format=cjs --packages=external --outfile=.description-cpu-audit.cjs
+      - name: Check description output and compare Node CPU cost
+        run: node .description-cpu-audit.cjs
       - name: TypeScript
         run: npx tsc --noEmit
       - name: Build Cloudflare Worker
         run: npm run build:worker
+      - name: Inspect built OpenNext source map chain (metadata only)
+        run: node scripts/audit-worker-sourcemaps.mjs
+      - name: Save safe Source Map audit metadata
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: worker-source-map-audit
+          path: test-results/worker-source-map-audit.json
+          if-no-files-found: ignore
+          retention-days: 7
   read-only-preview:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
