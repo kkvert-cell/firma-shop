@@ -3,6 +3,12 @@ on:
   push:
     branches:
       - experiment/opennext-source-maps-2026-12-14
+  pull_request:
+    branches: [main]
+    paths:
+      - 'package.json'
+      - 'scripts/experiments/**'
+      - '.github/workflows/opennext-source-map-experiment.yml'
   workflow_dispatch:
 permissions:
   contents: read
