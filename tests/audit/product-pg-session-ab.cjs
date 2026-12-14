@@ -1,5 +1,5 @@
-// Read-only HTTP latency A/B for two isolated Cloudflare previews using SAME code.
-// Only Preview vars.DB_PRODUCT_SESSION differs (on candidate / off control).
+// Read-only indicative HTTP latency comparison of product attribute-query PR #30 vs legacy control.
+// Candidate skips one unused attribute SELECT. Control has product-session flag OFF.
 // HTTP wall-clock timings are NOT Cloudflare CPU metrics. Do not infer CPU gains.
 const fs = require("node:fs");
 const assert = require("node:assert/strict");
@@ -29,9 +29,9 @@ async function previews() {
   const start = performance.now();
   for (let attempt = 1; attempt <= 26; attempt++) {
     const [candidate, control, c1, c2] = await Promise.all([
-      github("/pulls/28"),github("/pulls/29"),github("/issues/28/comments?per_page=100"),github("/issues/29/comments?per_page=100")
+      github("/pulls/30"),github("/pulls/29"),github("/issues/30/comments?per_page=100"),github("/issues/29/comments?per_page=100")
     ]);
-    if (candidate.head.sha !== "c71207b3aa5342a96bbebb1ac9e8ce84da1cc871") throw Error("Candidate head changed during test");
+    if (candidate.head.sha !== "ff8e445dafccc1ed45bd82f5f9997ad66fe7a903") throw Error("Candidate head changed during test");
     if (control.head.sha !== process.env.CONTROL_SHA) throw Error("Control head changed during test");
     if (candidate.base.ref !== "main" || control.base.ref !== "main") throw Error("PR base changed during benchmark");
     const a=getUrl(c1,candidate.head.sha), b=getUrl(c2,control.head.sha);
