@@ -5,7 +5,7 @@
 import { cache } from "react";
 import { healRun } from "./schema-heal";
 import { OLD_PRICE_SQL, SALE_ACTIVE, SALE_UNTIL_SQL } from "./sales";
-import { getSql } from "./db";
+import { getSql, withProductSqlSession } from "./db";
 import { findNode, flattenTree, getCatalogTree } from "./catalog-tree";
 
 export type Row = Record<string, unknown>;
@@ -447,7 +447,11 @@ export async function getSitemapData(run: Run) {
 // ---------- Версии с кэшем на время одного запроса (чтобы не дёргать базу дважды) ----------
 
 export const loadCategory = cache(async (slug: string) => getCategoryBySlug(getRunner(), slug));
-export const loadProduct = cache(async (slug: string) => getProductBySlug(getRunner(), slug));
+// Product details often issue several parallel SELECTs. In the isolated
+// Preview experiment use one request-local pg client; other routes are unchanged.
+export const loadProduct = cache(async (slug: string) =>
+  withProductSqlSession((run) => getProductBySlug(healRun(run), slug))
+);
 
 // ---------- Адресная строка из выбранных фильтров ----------
 
