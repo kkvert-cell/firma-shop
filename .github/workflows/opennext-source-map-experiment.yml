@@ -21,12 +21,10 @@ jobs:
           cache: npm
       - name: Install locked dependencies
         run: npm ci
-      - name: Patch installed OpenNext only in this CI workspace
+      - name: Build experimental Worker with patched OpenNext (NO DEPLOY)
         run: |
-          node scripts/experiments/patch-opennext-source-maps.mjs
+          npm run build:worker
           node --check node_modules/@opennextjs/cloudflare/dist/cli/build/bundle-server.js
-      - name: Build experimental Worker (NO DEPLOY)
-        run: npm run build:worker
       - name: Inspect OpenNext maps (safe metadata)
         run: node scripts/audit-worker-sourcemaps.mjs
       - name: Produce Wrangler bundle and map without upload or deployment
