@@ -384,7 +384,10 @@ export type ProductFull = {
   brand: string | null;
 };
 
-export async function getProductBySlug(run: Run, slug: string) {
+// Existing direct callers retain attributes by default. The public PDP no
+// longer renders the standalone attributes block, so its load skips one
+// database round-trip and pg connection without serializing other queries.
+export async function getProductBySlug(run: Run, slug: string, opts: { includeAttributes?: boolean } = {}) {
   const rows = await run(
     `SELECT p.id, p.name, p.slug, p.description, p.price::float8 AS price, ${OLD_PRICE_SQL}, ${SALE_UNTIL_SQL},
             (CASE WHEN ${SALE_ACTIVE} THEN to_char(p."saleStartsAt" AT TIME ZONE 'Europe/Kyiv', 'DD.MM.YYYY') END) AS "saleFrom",
@@ -402,7 +405,7 @@ export async function getProductBySlug(run: Run, slug: string) {
 
   const [images, attrs, related, crumbs] = await Promise.all([
     run(`SELECT url, "altText" FROM "ProductImage" WHERE "productId" = $1 ORDER BY "sortOrder"`, [product.id]),
-    run(
+    opts.includeAttributes === false ? Promise.resolve([] as Row[]) : run(
       `SELECT a.name, a.unit, COALESCE(av.value, pav."freeText") AS value
        FROM "ProductAttributeValue" pav
        JOIN "Attribute" a ON a.id = pav."attributeId"
@@ -447,7 +450,9 @@ export async function getSitemapData(run: Run) {
 // ---------- Версии с кэшем на время одного запроса (чтобы не дёргать базу дважды) ----------
 
 export const loadCategory = cache(async (slug: string) => getCategoryBySlug(getRunner(), slug));
-export const loadProduct = cache(async (slug: string) => getProductBySlug(getRunner(), slug));
+export const loadProduct = cache(async (slug: string) =>
+  getProductBySlug(getRunner(), slug, { includeAttributes: false })
+);
 
 // ---------- Адресная строка из выбранных фильтров ----------
 
