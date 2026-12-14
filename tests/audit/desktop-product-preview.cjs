@@ -80,6 +80,15 @@ async function previewPage(browser,route,width){
    const main=document.querySelector("main");const pdp=main?.querySelector(".pdp");
    if(!main||!pdp)throw Error("missing product main");
    main.classList.add("product-detail-page");
+   // Current production PDP already uses the redesigned layout.
+   // Do not re-run the legacy DOM transformation on that structure.
+   const currentMedia=pdp.querySelector(":scope > .pdp-gallery-column.pdp-media");
+   const currentDetails=pdp.querySelector(":scope > .pdp-info.pdp-details");
+   if(currentMedia&&currentDetails){
+    if(!currentDetails.querySelector(".pdp-purchase-panel .pdp-price")||!currentDetails.querySelector(".buy-box"))
+     throw Error("current product layout missing purchase widgets");
+    return;
+   }
    const gallery=pdp.querySelector(".gallery");
    const media=pdp.querySelector(".gallery-main")?.parentElement;
    if(!media)throw Error("missing gallery");

@@ -1,0 +1,29 @@
+name: Compare pinned PR31 vs PR32 staging product latency (READ ONLY)
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'tests/perf/pdp-preview-ab-benchmark.mjs'
+      - '.github/workflows/pdp-preview-ab-benchmark.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare-two-staging-previews:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Compare pinned staging product pages (GET only, max 1 in flight)
+        run: node tests/perf/pdp-preview-ab-benchmark.mjs
+      - name: Upload sanitized response-timing comparison
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pinned-pr31-pr32-http-latency
+          path: test-results/pdp-preview-ab-benchmark.json
+          if-no-files-found: ignore
+          retention-days: 7

@@ -6,6 +6,7 @@ import PgClient from "pg/lib/client.js";
 import type { Client as PgClientType, ClientConfig } from "pg";
 const Client = PgClient as unknown as new (config: ClientConfig) => PgClientType;
 import { markDbError } from "./db-health";
+import { withScopedPgClients, type ScopedPgClient, type PgPhase } from "./pg-request-scope";
 
 // Все обращения к базе в проекте идут через один интерфейс: вызов sql(запрос, параметры) (и sql`...` в legacy-redirects.ts).
 // Драйвер выбирается переменной DB_DRIVER, поэтому смена базы не требует правок остального кода:
@@ -157,5 +158,47 @@ export function getSql() {
     // это такой же сбой базы, как недоступный Supabase. Вне запроса к сайту (cron, сборка) markDbError ничего не делает.
     markDbError();
     throw e;
+  }
+}
+
+// Opt-in experiment for the PUBLIC product loader only. Connections remain
+// local to this one awaited page-data load: never global, never cross-request.
+// Keep existing getSql() and all admin/checkout/background paths unchanged.
+export async function withProductSqlRunner<T>(callback: (sql: Sql) => Promise<T>): Promise<T> {
+  const runtimeDriver = workerEnv().DB_DRIVER;
+  const kind = typeof runtimeDriver === "string" ? runtimeDriver : (process.env.DB_DRIVER || "neon");
+  if (kind !== "hyperdrive") return callback(getSql());
+
+  try {
+    const cs = (workerEnv().HYPERDRIVE as { connectionString?: string } | undefined)?.connectionString;
+    if (!cs) throw new Error("Hyperdrive binding missing for scoped product query");
+    const config: ClientConfig = {
+      connectionString: cs,
+      connectionTimeoutMillis: num(process.env.DB_CONNECT_TIMEOUT_MS, 8000),
+      query_timeout: num(process.env.DB_QUERY_TIMEOUT_MS, 25000),
+    };
+    const safeFault = (err: unknown, phase: PgPhase) => {
+      if (phase === "cleanup") return;
+      markDbError();
+      const code = typeof (err as { code?: unknown })?.code === "string"
+        && /^[A-Z0-9_]{1,20}$/.test((err as { code: string }).code)
+        ? (err as { code: string }).code : "UNKNOWN";
+      console.error("[firma-db] scoped pg operation failed", { phase, code });
+    };
+    return await withScopedPgClients(
+      () => new Client(config) as unknown as ScopedPgClient,
+      async (query) => {
+        const run = ((...args: unknown[]) => {
+          const { text, params } = parseCall(args);
+          return query(text, params);
+        }) as unknown as Sql;
+        return callback(watched(run));
+      },
+      safeFault,
+      2,
+    );
+  } catch (err) {
+    markDbError();
+    throw err;
   }
 }

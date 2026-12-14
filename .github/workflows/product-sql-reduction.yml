@@ -1,0 +1,31 @@
+name: Public product SQL reduction (NO DEPLOY)
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/lib/catalog.ts'
+      - 'src/app/product/**'
+      - 'tests/unit/product-attributes-skip.test.mjs'
+      - '.github/workflows/product-sql-reduction.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  unit-and-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Bundle isolated SQL-call tests (no real database)
+        run: ./node_modules/.bin/esbuild tests/unit/product-attributes-skip.test.mjs --bundle --platform=node --format=cjs --packages=external --outfile=.product-attributes-skip.test.cjs
+      - name: Test SQL count, preserved images and related products, backwards compatibility
+        run: node --test .product-attributes-skip.test.cjs
+      - name: TypeScript
+        run: npx tsc --noEmit
+      - name: Build Cloudflare worker without deployment
+        run: npm run build:worker

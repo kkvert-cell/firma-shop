@@ -1,0 +1,34 @@
+name: Request-local PostgreSQL reuse (NO DEPLOY)
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/lib/db.ts'
+      - 'src/lib/pg-request-scope.ts'
+      - 'src/lib/catalog.ts'
+      - 'src/app/product/**'
+      - 'tests/unit/pg-request-scope.test.mjs'
+      - '.github/workflows/pg-request-scope.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  unit-and-worker-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install pinned dependencies
+        run: npm ci
+      - name: Bundle request-local PG fake-client tests (no DB)
+        run: ./node_modules/.bin/esbuild tests/unit/pg-request-scope.test.mjs --bundle --platform=node --format=cjs --packages=external --outfile=.pg-request-scope.test.cjs
+      - name: Test concurrency, cleanup, isolation and failures
+        run: node --test .pg-request-scope.test.cjs
+      - name: TypeScript check
+        run: npx tsc --noEmit
+      - name: Build Cloudflare Worker without deployment
+        run: npm run build:worker
