@@ -11,6 +11,7 @@ on:
       - 'tests/audit/product-gallery-interaction.cjs'
       - 'tests/unit/product-design.test.mjs'
       - 'tests/audit/product-description-cpu.mjs'
+      - 'scripts/audit-worker-sourcemaps.mjs'
       - 'src/lib/text-format.ts'
       - 'src/components/RichText.tsx'
       - '.github/workflows/desktop-product-ci.yml'
@@ -40,6 +41,16 @@ jobs:
         run: npx tsc --noEmit
       - name: Build Cloudflare Worker
         run: npm run build:worker
+      - name: Inspect built OpenNext source map chain (metadata only)
+        run: node scripts/audit-worker-sourcemaps.mjs
+      - name: Save safe Source Map audit metadata
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: worker-source-map-audit
+          path: test-results/worker-source-map-audit.json
+          if-no-files-found: ignore
+          retention-days: 7
   read-only-preview:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
