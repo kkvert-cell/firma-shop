@@ -384,7 +384,7 @@ export type ProductFull = {
   brand: string | null;
 };
 
-export async function getProductBySlug(run: Run, slug: string) {
+export async function getProductBySlug(run: Run, slug: string, { includeAttributes = true }: { includeAttributes?: boolean } = {}) {
   const rows = await run(
     `SELECT p.id, p.name, p.slug, p.description, p.price::float8 AS price, ${OLD_PRICE_SQL}, ${SALE_UNTIL_SQL},
             (CASE WHEN ${SALE_ACTIVE} THEN to_char(p."saleStartsAt" AT TIME ZONE 'Europe/Kyiv', 'DD.MM.YYYY') END) AS "saleFrom",
@@ -402,14 +402,16 @@ export async function getProductBySlug(run: Run, slug: string) {
 
   const [images, attrs, related, crumbs] = await Promise.all([
     run(`SELECT url, "altText" FROM "ProductImage" WHERE "productId" = $1 ORDER BY "sortOrder"`, [product.id]),
-    run(
-      `SELECT a.name, a.unit, COALESCE(av.value, pav."freeText") AS value
-       FROM "ProductAttributeValue" pav
-       JOIN "Attribute" a ON a.id = pav."attributeId"
-       LEFT JOIN "AttributeValue" av ON av.id = pav."valueId"
-       WHERE pav."productId" = $1 ORDER BY a.name`,
-      [product.id]
-    ),
+    includeAttributes
+      ? run(
+        `SELECT a.name, a.unit, COALESCE(av.value, pav."freeText") AS value
+         FROM "ProductAttributeValue" pav
+         JOIN "Attribute" a ON a.id = pav."attributeId"
+         LEFT JOIN "AttributeValue" av ON av.id = pav."valueId"
+         WHERE pav."productId" = $1 ORDER BY a.name`,
+        [product.id]
+      )
+      : Promise.resolve([]),
     run(
       `SELECT p.id, p.name, p.slug, p.price::float8 AS price, ${OLD_PRICE_SQL}, ${SALE_UNTIL_SQL},
               p."isAvailable", p."vendorCode",
@@ -448,6 +450,9 @@ export async function getSitemapData(run: Run) {
 
 export const loadCategory = cache(async (slug: string) => getCategoryBySlug(getRunner(), slug));
 export const loadProduct = cache(async (slug: string) => getProductBySlug(getRunner(), slug));
+// Public PDP does not render the separate attributes block. Avoid an unnecessary
+// DB connection/query while preserving full attribute loading for other callers.
+export const loadPublicProduct = cache(async (slug: string) => getProductBySlug(getRunner(), slug, { includeAttributes: false }));
 
 // ---------- Адресная строка из выбранных фильтров ----------
 

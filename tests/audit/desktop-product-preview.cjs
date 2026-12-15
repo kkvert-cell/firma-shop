@@ -80,10 +80,8 @@ async function previewPage(browser,route,width){
    const main=document.querySelector("main");const pdp=main?.querySelector(".pdp");
    if(!main||!pdp)throw Error("missing product main");
    main.classList.add("product-detail-page");
-   // The live storefront already has the redesigned product DOM. The legacy
-   // preview transformation below is only for older page structures; applying
-   // it again selects the gallery as the details column and fails to find
-   // purchase widgets even though they exist in the current layout.
+   // Current production PDP already uses the redesigned layout.
+   // Do not re-run the legacy DOM transformation on that structure.
    const currentMedia=pdp.querySelector(":scope > .pdp-gallery-column.pdp-media");
    const currentDetails=pdp.querySelector(":scope > .pdp-info.pdp-details");
    if(currentMedia&&currentDetails){
