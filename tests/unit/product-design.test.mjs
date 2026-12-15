@@ -53,13 +53,13 @@ test("PDP hides standalone specifications while keeping description, stock/cart 
 test("long public description retains complete rendered content without server soft hyphens", () => {
  const paragraph = "Професійний вимірювальний пристрій забезпечує точність діагностування обладнання за різноманітних виробничих умов.";
  const sample = Array.from({length: 180}, (_, i) => `Paragraph-${i+1}. ${paragraph}`).join("\n\n")
-   + "\n\nОсобливості:\n• Зручне налаштування\n• Стабільна робота\n\nEND-DESCRIPTION-987654";
+   + "\n\nОсобливості:\n• Зручне налаштування\n• Стабільна робота\n\nОстанній контрольний абзац TAIL987654.";
  assert(sample.length > 20000, "fixture must exceed 20,000 characters");
  const baseline = renderToStaticMarkup(React.createElement(RichText,{text:sample}));
  const candidate = renderToStaticMarkup(React.createElement(RichText,{text:sample,browserHyphenation:true}));
  const normalize = html => html.replace(/\u00ad/g,"").replace(/\u00a0/g," ");
  assert.equal(normalize(candidate),normalize(baseline),"rendered HTML must preserve structure and text apart from discretionary breaks");
- assert.match(candidate,/END-DESCRIPTION-987654/,"the actual final content must be rendered");
+ assert.match(candidate,/TAIL987654/,"the actual final content must be rendered");
  assert(!candidate.includes("\u00ad"),"public product rendering must not insert server-side soft hyphens");
  assert.match(candidate,/<ul>/);
  assert.match(candidate,/lang="uk"/);
