@@ -18,7 +18,7 @@ const STATUS: Record<string, string> = {
   CONFIRMED: "Підтверджено",
   PROCESSING: "Комплектується",
   SHIPPED: "Відправлено",
-  DELIVERED: "Доставлено",
+  DELIVERED: "Отримано",
   CANCELLED: "Скасовано",
 };
 const CARRIER: Record<string, string> = { NOVA_POSHTA: "Нова пошта", UKRPOSHTA: "Укрпошта", SAT: "САТ", OTHER: "Інше" };

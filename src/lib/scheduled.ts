@@ -13,10 +13,22 @@ import { getStates, setState, setStates } from "./sync-state";
 import { promRefreshStep } from "./prom-refresh";
 import { healRun } from "./schema-heal";
 import { maintainSales } from "./sales";
-import { CRON_PROM, CRON_STOCK, ymlDue } from "./cron-plan";
+import { syncNpTracking } from "./np-tracking";
+import { CRON_PROM, CRON_STOCK, CRON_NP_TRACKING, ymlDue } from "./cron-plan";
 import { withLock } from "./task-lock";
 
-export { CRON_PROM, CRON_STOCK };
+export { CRON_PROM, CRON_STOCK, CRON_NP_TRACKING };
+
+export async function runNpTracking() {
+  if (!process.env.NOVAPOSHTA_API_KEY || process.env.NP_TRACKING_ENABLED === "off") return;
+  try {
+    const r = await syncNpTracking(getSql() as unknown as Run);
+    if (r.checked) console.log("[cron] Нова пошта:", JSON.stringify(r));
+  } catch {
+    // Не логувати відповідь перевізника, яка може містити персональні дані.
+    console.error("[cron] Не вдалося оновити статуси Нової пошти");
+  }
+}
 
 // Синхронизации товаров (каталог Prom, YML, остатки KeyCRM, обслуживание акций) выполняются только при SYNC_ENABLED=on.
 // Без этой настройки cron ничего не меняет в товарах и ценах; добор заказов в KeyCRM работает всегда.

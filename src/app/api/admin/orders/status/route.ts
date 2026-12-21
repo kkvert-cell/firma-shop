@@ -19,7 +19,7 @@ export async function POST(req: NextRequest) {
   if (form.has("ttn")) {
     const ttn = String(form.get("ttn") ?? "").replace(/\s+/g, "");
     if (ttn && !/^[0-9A-Za-z]{8,30}$/.test(ttn)) return NextResponse.redirect(new URL(`/admin/orders/${number}?err=ttn`, req.url), 303);
-    await run(`UPDATE "Shipment" SET "trackingId" = $2 WHERE "orderId" = (SELECT id FROM "Order" WHERE "orderNumber" = $1)`, [number, ttn || null]);
+    await run(`UPDATE "Shipment" SET status = CASE WHEN "trackingId" IS DISTINCT FROM $2 THEN NULL ELSE status END, "trackingId" = $2 WHERE "orderId" = (SELECT id FROM "Order" WHERE "orderNumber" = $1)`, [number, ttn || null]);
   }
   // Лист «відправлено»: коли статус став «Відправлено», або коли до вже відправленого додали/змінили ТТН
   if (status === "SHIPPED" && before) {

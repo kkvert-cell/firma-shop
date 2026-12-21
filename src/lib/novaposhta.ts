@@ -52,3 +52,48 @@ export async function searchWarehouses(cityRef: string, query: string): Promise<
     };
   });
 }
+
+export const TRACKING_BATCH_SIZE = 20;
+export type NpTracking = { number: string; status: string; delivered: boolean };
+
+const TRACKING_STATUS: Record<string, string> = {
+  "1": "Очікує відправлення", "12": "Комплектується",
+  "4": "В дорозі", "41": "В дорозі", "5": "В дорозі", "6": "В дорозі", "101": "В дорозі",
+  "7": "Очікує отримання", "8": "Очікує отримання",
+  "9": "Отримано", "10": "Отримано", "11": "Отримано", "106": "Отримано",
+  "102": "Повернення", "103": "Відмова від отримання",
+  "104": "Переадресовано", "105": "Припинено зберігання",
+  "111": "Невдала спроба доставки", "112": "Дату доставки перенесено",
+};
+
+// Довіряємо тільки відомим кодам API, не тексту відповіді чи статусу переказу коштів.
+export function parseTracking(data: unknown, numbers: string[]): NpTracking[] {
+  const requested = new Set(numbers);
+  const found = new Map<string, NpTracking>();
+  const seen = new Set<string>();
+  const duplicates = new Set<string>();
+  if (!Array.isArray(data)) return [];
+  for (const row of data) {
+    if (!row || typeof row !== "object") continue;
+    const number = String(row.Number ?? "");
+    if (!requested.has(number)) continue;
+    if (seen.has(number)) { duplicates.add(number); continue; }
+    seen.add(number);
+    const status = TRACKING_STATUS[String(row.StatusCode ?? "")];
+    if (!status || !Object.hasOwn(TRACKING_STATUS, String(row.StatusCode ?? ""))) continue;
+    found.set(number, { number, status, delivered: status === "Отримано" });
+  }
+  return [...found.values()].filter(r => !duplicates.has(r.number));
+}
+
+export async function trackShipments(numbers: string[]): Promise<NpTracking[]> {
+  const unique = [...new Set(numbers)];
+  if (!unique.length) return [];
+  if (unique.length > TRACKING_BATCH_SIZE || unique.some(n => !/^\d{14}$/.test(n))) {
+    throw new Error("Invalid Nova Poshta tracking batch");
+  }
+  const data = await npCall("TrackingDocument", "getStatusDocuments", {
+    Documents: unique.map(DocumentNumber => ({ DocumentNumber })),
+  });
+  return parseTracking(data, unique);
+}
