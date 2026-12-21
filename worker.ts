@@ -2,7 +2,7 @@
 // ВАЖНО: файл собирает wrangler, а не Next.js (поэтому он исключён из tsconfig).
 // @ts-ignore — файл создаётся при сборке (opennextjs-cloudflare build)
 import handler from "./.open-next/worker.js";
-import { CRON_PROM, runPromRefresh, runScheduled } from "./src/lib/scheduled";
+import { CRON_PROM, CRON_NP_TRACKING, runPromRefresh, runScheduled, runNpTracking } from "./src/lib/scheduled";
 import { pageRule, withPageCache } from "./src/lib/page-cache";
 import { legacyRedirect } from "./src/lib/legacy-redirects";
 import { PREVIEW_BUILD_COMMIT } from "./src/lib/preview-commit.generated";
@@ -76,11 +76,12 @@ export default {
   },
 
   async scheduled(event: { scheduledTime: number; cron?: string }, env: Record<string, unknown>, ctx: { waitUntil(p: Promise<unknown>): void }) {
+    if (env.FIRMA_PREVIEW === "on") return; // Preview ніколи не запускає реальні синхронізації
     // Next.js читает настройки из process.env; для запуска по расписанию переносим секреты туда сами
     for (const [k, v] of Object.entries(env)) if (typeof v === "string") process.env[k] = v;
     (globalThis as unknown as { __FIRMA_ENV?: unknown }).__FIRMA_ENV = env;
     const when = new Date(event.scheduledTime);
-    ctx.waitUntil(event.cron === CRON_PROM ? runPromRefresh(when) : runScheduled(when));
+    ctx.waitUntil(event.cron === CRON_NP_TRACKING ? runNpTracking() : event.cron === CRON_PROM ? runPromRefresh(when) : runScheduled(when));
   },
 };
 

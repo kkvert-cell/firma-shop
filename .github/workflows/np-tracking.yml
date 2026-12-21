@@ -1,0 +1,51 @@
+name: Nova Poshta tracking verification
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/lib/novaposhta.ts'
+      - 'src/lib/np-tracking.ts'
+      - 'src/lib/scheduled.ts'
+      - 'src/lib/cron-plan.ts'
+      - 'src/app/api/admin/orders/**'
+      - 'worker.ts'
+      - 'wrangler.json'
+      - 'tests/unit/np-tracking*.test.mjs'
+      - '.github/workflows/np-tracking.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tracking:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: tracking_test
+          POSTGRES_DB: tracking_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Unit and database tests (isolated, no real carrier requests)
+        env:
+          NP_TEST_DATABASE_URL: postgresql://postgres:tracking_test@127.0.0.1:5432/tracking_test
+        run: |
+          ./node_modules/.bin/esbuild tests/unit/np-tracking.test.mjs tests/unit/np-tracking-db.test.mjs --bundle --platform=node --format=cjs --packages=external --outdir=.np-tests
+          node --test .np-tests/*.js
+      - name: Build Cloudflare Worker and verify types
+        run: |
+          npm run build:worker
+          npx tsc --noEmit

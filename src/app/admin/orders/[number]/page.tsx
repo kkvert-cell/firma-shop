@@ -21,7 +21,7 @@ export default async function AdminOrder({ params, searchParams }: { params: Pro
   const rows = await run(
     `SELECT o.id, o."orderNumber", o."createdAt"::text AS "createdAt", o.status::text AS status, o."firstName", o."lastName", o.phone, o.email,
             o.comment, o."totalAmount"::float8 AS total, o."keycrmOrderId", o."keycrmAttempts", o."keycrmError", o."clientToken" AS token,
-            s.carrier::text AS carrier, s.city, s.warehouse, s."trackingId" AS ttn, p.method::text AS method, p.status::text AS "payStatus", p."providerRef",
+            s.carrier::text AS carrier, s.city, s.warehouse, s."trackingId" AS ttn, s.status AS "shipmentStatus", p.method::text AS method, p.status::text AS "payStatus", p."providerRef",
             p."paidAt"::text AS "paidAt"
      FROM "Order" o LEFT JOIN "Shipment" s ON s."orderId" = o.id LEFT JOIN "Payment" p ON p."orderId" = o.id
      WHERE o."orderNumber" = $1`,
@@ -103,6 +103,7 @@ export default async function AdminOrder({ params, searchParams }: { params: Pro
       <section className="card adm-block">
         <h2 className="heading section-title">Статус і ТТН для покупця</h2>
         <p className="muted small">Основна робота з замовленням ведеться в KeyCRM, але статус і ТТН покупець бачить у своєму кабінеті.</p>
+        {o.carrier === "NOVA_POSHTA" && o.ttn ? <p className="small">Статус ТТН: <b>{o.shipmentStatus ? String(o.shipmentStatus) : "Очікує перевірки"}</b> · оновлюється щогодини</p> : null}
         <form action="/api/admin/orders/status" method="post" className="adm-inline">
           <input type="hidden" name="number" value={String(o.orderNumber)} />
           <select name="status" defaultValue={String(o.status)}>

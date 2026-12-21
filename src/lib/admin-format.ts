@@ -3,7 +3,7 @@ export const STATUS_LABEL: Record<string, string> = {
   CONFIRMED: "Підтверджено",
   PROCESSING: "В обробці",
   SHIPPED: "Відправлено",
-  DELIVERED: "Доставлено",
+  DELIVERED: "Отримано",
   CANCELLED: "Скасовано",
 };
 export const STATUSES = Object.keys(STATUS_LABEL);
