@@ -1,0 +1,32 @@
+name: KeyCRM stock synchronization
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/lib/keycrm*.ts'
+      - 'src/lib/scheduled.ts'
+      - 'src/app/admin/dashboard/**'
+      - 'src/app/admin/tools/**'
+      - 'src/app/api/sync/keycrm/**'
+      - 'tests/unit/keycrm-stock-health.test.mjs'
+      - '.github/workflows/keycrm-stock.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  stock:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Mocked API tests (no production requests)
+        run: |
+          ./node_modules/.bin/esbuild tests/unit/keycrm-stock-health.test.mjs --bundle --platform=node --format=cjs --packages=external --outfile=.keycrm-stock-test.cjs
+          node --test .keycrm-stock-test.cjs
+      - name: Type check
+        run: npx tsc --noEmit
