@@ -2,6 +2,8 @@ import { requireAdmin } from "@/lib/admin-auth";
 import { getRunner } from "@/lib/catalog";
 import { fmtDate } from "@/lib/admin-format";
 import { loadPromState } from "@/lib/prom-refresh";
+import { getState } from "@/lib/sync-state";
+import { parseStockHealth, STOCK_HEALTH_KEY } from "@/lib/keycrm-stock-health";
 
 export const dynamic = "force-dynamic";
 
@@ -10,7 +12,9 @@ export const dynamic = "force-dynamic";
 export default async function AdminTools({ searchParams }: { searchParams: Promise<{ ok?: string }> }) {
   await requireAdmin();
   const { ok } = await searchParams;
-  const prom = await loadPromState(getRunner());
+  const run = getRunner();
+  const [prom, stockRaw] = await Promise.all([loadPromState(run), getState(run, STOCK_HEALTH_KEY)]);
+  const stock = parseStockHealth(stockRaw);
   const key = encodeURIComponent(process.env.SYNC_SECRET ?? "");
   const tools = [
     { href: `/api/sync/keycrm?key=${key}&status=1`, title: "Стан синхронізації залишків", text: "Скільки товарів отримали залишок із KeyCRM і коли було останнє оновлення." },
@@ -33,10 +37,18 @@ export default async function AdminTools({ searchParams }: { searchParams: Promi
             : "Повне оновлення ще не запускалось."}
           {prom.fails > 0 ? ` Невдалих спроб поспіль: ${prom.fails}.` : ""}
         </p>
-        <p className="muted small">Ціни, назви, фото й нові товари оновлюються автоматично приблизно двічі на добу. Залишки — з KeyCRM, кожні кілька хвилин.</p>
+        <p className="muted small">Ціни, назви, фото й нові товари оновлюються автоматично приблизно двічі на добу. Залишки — з KeyCRM, порціями кожні 30 хвилин.</p>
         <form action="/api/admin/catalog/refresh" method="post">
           <button type="submit" className="btn-primary">Оновити зараз</button>
         </form>
+      </section>
+      <section className="card adm-block">
+        <h2 className="heading section-title">Залишки KeyCRM</h2>
+        <p>Остання спроба: {stock.lastAttempt ? fmtDate(stock.lastAttempt) : "ще не зафіксована"}.</p>
+        <p>Остання успішна порція: {stock.lastSuccess ? fmtDate(stock.lastSuccess) : "ще не підтверджена"}.</p>
+        <p>Повне коло: {stock.lastDone ? fmtDate(stock.lastDone) : "ще не підтверджено"}.</p>
+        <p>Наступна сторінка: {stock.page}{stock.totalPages !== null ? ` / ${stock.totalPages}` : ""}. {stock.lastCycleMatched !== null ? `Збіглося за останнє коло: ${stock.lastCycleMatched}.` : ""}</p>
+        {stock.error && <p className="notice error">{stock.error}. Невдалих спроб поспіль: {stock.failures}.</p>}
       </section>
       <ul className="adm-list">
         {tools.map((t) => (
