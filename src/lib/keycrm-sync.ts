@@ -5,6 +5,9 @@
 import type { Run } from "./catalog";
 import { keycrmGet } from "./keycrm";
 import { withLock } from "./task-lock";
+import { getState, setStates } from "./sync-state";
+import { advanceStockHealth, parseStockHealth, STOCK_HEALTH_KEY, stockAlertDue } from "./keycrm-stock-health";
+import { notifyOwner } from "./notify";
 
 type StockRow = { sku: string; quantity: number; reserve: number };
 
@@ -20,6 +23,8 @@ export type ChunkResult = {
   busy?: boolean; // другий запуск не стартував: синхронізація вже виконується
 };
 
+export const STOCK_PAUSE_MS = 3200; // KeyCRM recommends at least 3 seconds between requests.
+export const STOCK_PAGES_PER_RUN = 15;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export async function applyStocks(run: Run, rows: StockRow[], runTs: string) {
@@ -66,7 +71,9 @@ async function syncStockChunkUnlocked(
   let error: string | null = null;
 
   while (pagesDone < opts.maxPages && page <= totalPages) {
-    const r = await keycrmGet("/offers/stocks", { limit: 50, page });
+    let r;
+    try { r = await keycrmGet("/offers/stocks", { limit: 50, page }); }
+    catch { error = "Не вдалося отримати відповідь KeyCRM (мережа або таймаут)"; break; }
     if (r.status === 429) {
       error = "KeyCRM просить трохи зачекати (429) — продовжимо з цього місця наступного разу";
       break;
@@ -80,15 +87,28 @@ async function syncStockChunkUnlocked(
       error = "Несподівана відповідь KeyCRM";
       break;
     }
-    totalPages = Number(body.last_page ?? page);
+    const last = Number(body.last_page);
+    if (!Number.isSafeInteger(last) || last < 1 || page > last || (body.data.length === 0 && page < last)) {
+      error = "Некоректна сторінка або пагінація KeyCRM"; break;
+    }
+    totalPages = last;
+    const pageRows: StockRow[] = [];
+    const number = (v: unknown) => (typeof v === "number" || (typeof v === "string" && v.trim() !== "")) ? Number(v) : NaN;
     for (const o of body.data as Record<string, unknown>[]) {
+      if (!o || typeof o !== "object") { error = "Некоректний рядок залишків KeyCRM"; break; }
       const sku = o.sku == null ? "" : String(o.sku).trim();
       if (!sku) continue;
-      rows.push({ sku, quantity: Number(o.quantity) || 0, reserve: Number(o.reserve) || 0 });
+      const quantity = number(o.quantity), reserve = number(o.reserve);
+      if (!Number.isFinite(quantity) || !Number.isFinite(reserve) || reserve < 0) {
+        error = "Некоректне значення залишку KeyCRM"; break;
+      }
+      pageRows.push({ sku, quantity, reserve });
     }
+    if (error) break;
+    rows.push(...pageRows);
     pagesDone++;
     page++;
-    if (page <= totalPages && pagesDone < opts.maxPages) await sleep(opts.pauseMs ?? 250);
+    if (page <= totalPages && pagesDone < opts.maxPages) await sleep(opts.pauseMs ?? STOCK_PAUSE_MS);
   }
 
   const applied = rows.length ? await applyStocks(run, rows, opts.runTs) : { matched: 0, changed: 0 };
@@ -102,6 +122,30 @@ async function syncStockChunkUnlocked(
     ...applied,
     error,
   };
+}
+
+// Cursor and status are committed while holding the same lock as manual sync.
+export async function runAutomaticStockSync(run: Run, maxPages: number, now: Date) {
+  const at = now.toISOString();
+  const runTs = at.replace("T", " ").slice(0, 19);
+  return withLock(run, "stock", 10 * 60_000, async () => {
+    const state = parseStockHealth(await getState(run, STOCK_HEALTH_KEY));
+    let result: ChunkResult;
+    try {
+      result = await syncStockChunkUnlocked(run, { startPage: state.page, maxPages, runTs });
+    } catch {
+      result = { fromPage: state.page, pagesDone: 0, totalPages: state.totalPages ?? state.page, nextPage: state.page,
+        offersSeen: 0, matched: 0, changed: 0, error: "Не вдалося записати залишки або прочитати дані" };
+    }
+    const health = advanceStockHealth(state, result, at);
+    const entries = { [STOCK_HEALTH_KEY]: JSON.stringify(health), keycrm_page: String(health.page), keycrm_last_run: runTs };
+    await setStates(run, entries);
+    if (stockAlertDue(health, at)) {
+      const sent = await notifyOwner(`⚠️ Firma SHOP: синхронізація залишків KeyCRM, невдалих спроб поспіль: ${health.failures}. Сторінка: ${result.fromPage}. ${health.error ?? ""}`);
+      if (sent) await setStates(run, { [STOCK_HEALTH_KEY]: JSON.stringify({...health, lastAlert: at}) });
+    }
+    return result;
+  });
 }
 
 export async function getStockStats(run: Run) {
