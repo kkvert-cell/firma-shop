@@ -6,8 +6,9 @@
 import { NextRequest } from "next/server";
 import { getSql } from "@/lib/db";
 import type { Run } from "@/lib/catalog";
-import { getStockStats, syncStockChunk } from "@/lib/keycrm-sync";
+import { getStockStats, syncStockChunk, STOCK_PAGES_PER_RUN } from "@/lib/keycrm-sync";
 import { getState } from "@/lib/sync-state";
+import { parseStockHealth, STOCK_HEALTH_KEY } from "@/lib/keycrm-stock-health";
 import { checkKey, esc, htmlPage } from "@/lib/sync-page";
 
 export const dynamic = "force-dynamic";
@@ -19,8 +20,8 @@ export async function GET(req: NextRequest) {
 
   const p = req.nextUrl.searchParams;
   const key = p.get("key") ?? "";
-  const startPage = Math.max(1, Number(p.get("page") ?? 1) || 1);
-  const maxPages = Math.min(20, Math.max(1, Number(p.get("pages") ?? 20) || 20));
+  const startPage = Math.max(1, Math.floor(Number(p.get("page")) || 1));
+  const maxPages = Math.min(STOCK_PAGES_PER_RUN, Math.max(1, Math.floor(Number(p.get("pages")) || STOCK_PAGES_PER_RUN)));
   const run = getSql() as unknown as Run;
 
   try {
@@ -39,13 +40,13 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    const [stats, lastRun, cursor] = await Promise.all([
+    const [stats, stockRaw] = await Promise.all([
       getStockStats(run),
-      getState(run, "keycrm_last_run").catch(() => null),
-      getState(run, "keycrm_page").catch(() => null),
+      getState(run, STOCK_HEALTH_KEY).catch(() => null),
     ]);
+    const health = parseStockHealth(stockRaw);
     const samples = stats.unmatchedSamples.length
-      ? `<p>Артикули, яких немає в KeyCRM (перші 10):</p><ul>${stats.unmatchedSamples.map((s) => `<li>${esc(s.code)} — ${esc(s.name)}</li>`).join("")}</ul>`
+      ? `<p>Артикули, для яких ще не отримано залишок (перші 10):</p><ul>${stats.unmatchedSamples.map((s) => `<li>${esc(s.code)} — ${esc(s.name)}</li>`).join("")}</ul>`
       : "";
 
     return htmlPage(`${head}
@@ -54,7 +55,10 @@ export async function GET(req: NextRequest) {
         <li>Товарів на сайті: ${stats.total}</li>
         <li>З артикулом: ${stats.withCode}</li>
         <li>Отримали залишок із KeyCRM: ${stats.synced}</li>
-        <li>Автооновлення: остання порція ${lastRun ? esc(lastRun) + " UTC" : "ще не запускалась"}${cursor ? `, наступна сторінка ${esc(cursor)}` : ""}</li>
+        <li>Остання спроба: ${esc(health.lastAttempt ?? "—")}</li>
+        <li>Остання успішна порція: ${esc(health.lastSuccess ?? "—")}</li>
+        <li>Останнє підтверджене повне коло: ${esc(health.lastDone ?? "—")}</li>
+        <li>Наступна сторінка: ${health.page}; помилка: ${esc(health.error ?? "—")}; невдалих спроб: ${health.failures}</li>
       </ul>${samples}`);
   } catch (e) {
     return htmlPage(`<h3>Помилка</h3><pre style="white-space:pre-wrap">${esc(e instanceof Error ? e.message : String(e))}</pre>`, 500);
