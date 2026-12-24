@@ -1,0 +1,34 @@
+name: Firmashop search audit (read-only)
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  search-audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Install browser
+        run: |
+          npm install --no-save --package-lock=false playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Audit production search without modifications
+        env:
+          SITE_URL: https://firmashop.com.ua
+        run: node tests/audit/search-audit.cjs
+      - name: Save diagnostics and screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: search-audit-results
+          path: test-results/
+          if-no-files-found: ignore
