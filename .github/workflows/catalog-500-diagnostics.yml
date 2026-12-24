@@ -1,0 +1,31 @@
+name: 'Diagnostic category HTTP 500'
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'tests/diagnostics/catalog-500.cjs'
+      - 'tests/diagnostics/tree-fanout.mjs'
+      - '.github/workflows/catalog-500-diagnostics.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Demonstrate cold tree query fanout without a database
+        run: node --experimental-strip-types tests/diagnostics/tree-fanout.mjs
+      - name: Low-rate HTTP diagnostics (no writes)
+        run: node tests/diagnostics/catalog-500.cjs
+      - name: Save response metadata
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: catalog-500-diagnostics
+          path: test-results/catalog-500-report.json
+          if-no-files-found: ignore
