@@ -1,0 +1,30 @@
+name: Search aliases - unit and build
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/lib/search-match.ts'
+      - 'src/lib/catalog.ts'
+      - 'src/lib/search-suggest.ts'
+      - 'tests/unit/search-match.test.mjs'
+      - '.github/workflows/search-alias-ci.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  search:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Unit tests
+        run: node --experimental-strip-types --test tests/unit/search-match.test.mjs
+      - name: TypeScript check
+        run: npx tsc --noEmit
+      - name: OpenNext Worker build
+        run: npm run build:worker
