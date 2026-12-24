@@ -1,0 +1,34 @@
+name: Firmashop visual review (read-only)
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'tests/audit/visual-audit.cjs'
+      - '.github/workflows/visual-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  visual:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Install Playwright browser
+        run: |
+          npm install --no-save --package-lock=false playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Capture desktop and mobile visuals without writing to store
+        env:
+          SITE_URL: https://firmashop.com.ua
+        run: node tests/audit/visual-audit.cjs
+      - name: Archive screenshots and layout metrics
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: firmashop-visual-review
+          path: test-results/visual/
+          if-no-files-found: ignore
